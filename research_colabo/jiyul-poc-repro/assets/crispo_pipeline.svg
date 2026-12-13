@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1664" height="720" aria-label="CriSPO 파이프라인 일반형. 이번 스텝 후보 3개 각각에 대해 train 예시 50개로 작업을 실행하고, 정답 출력과 비교한 지표로 채점하고, 예시 10개의 입력과 생성한 출력과 정답 출력을 보는 비평을 받아, 점수와 비평을 프롬프트 기록에 저장함. 그다음 100스텝째인지 확인해 맞으면 dev 1등을 최종으로 하고, 아니면 새 프롬프트 메타프롬프트가 기록 상위 프롬프트와 예시 2개를 받아 새 프롬프트 3개를 만들고, 고르지 않고 모두 다음 스텝 후보로 보냄. 프롬프트 틀, 채점 지표, 두 메타프롬프트의 문구는 작업마다 바뀜" viewBox="0 0 1664 720" font-family="'Noto Sans KR', Arial, sans-serif">
+<rect width="1664" height="720" fill="#FFFFFF"/><defs><marker id="ahc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker></defs>
+<rect x="40" y="10" width="400" height="80" rx="10" fill="#F3F4F6" stroke="#8A949E" stroke-width="2"/>
+<text x="240" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#111111">이번 스텝 후보 3개</text>
+<text x="240" y="74" text-anchor="middle" font-size="20" fill="#222222">지시문 + {입력 자리} ◆</text>
+<path d="M1080,50 H444" fill="none" stroke="#555555" stroke-width="2" marker-end="url(#ahc)"/>
+<text x="760" y="40" text-anchor="middle" font-size="19" fill="#555555">다음 스텝 후보로 (처음엔 시작 프롬프트 1개)</text>
+<line x1="240" y1="90" x2="240" y2="156" stroke="#555555" stroke-width="2" marker-end="url(#ahc)"/>
+<rect x="16" y="112" width="974" height="416" rx="14" fill="none" stroke="#8A949E" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="970" y="136" text-anchor="end" font-size="20" fill="#444444">후보마다 한 번씩 (스텝당 3번)</text>
+<rect x="40" y="160" width="400" height="90" rx="10" fill="#FBEFF3" stroke="#E2BFCB" stroke-width="2"/>
+<text x="240" y="196" text-anchor="middle" font-size="24" font-weight="700" fill="#111111">작업 실행</text>
+<text x="240" y="230" text-anchor="middle" font-size="21" fill="#222222">train 예시 50개에 출력 생성</text>
+<line x1="240" y1="250" x2="240" y2="286" stroke="#555555" stroke-width="2" marker-end="url(#ahc)"/>
+<rect x="40" y="290" width="400" height="120" rx="10" fill="#FBEFF3" stroke="#E2BFCB" stroke-width="2"/>
+<text x="240" y="326" text-anchor="middle" font-size="24" font-weight="700" fill="#111111">채점 ◆</text>
+<text x="240" y="360" text-anchor="middle" font-size="21" fill="#222222"><tspan font-weight="700" fill="#111111">정답 출력</tspan>과 비교한 지표 점수</text>
+<text x="240" y="392" text-anchor="middle" font-size="19" fill="#555555">예: 요약 ROUGE-1, 질의응답 정답 일치</text>
+<path d="M440,350 H478 V275 H516" fill="none" stroke="#555555" stroke-width="2" marker-end="url(#ahc)"/>
+<rect x="520" y="150" width="450" height="258" rx="10" fill="#F7F8FA" stroke="#8A949E" stroke-width="2"/>
+<rect x="521" y="151" width="448" height="49" rx="9" fill="#E3E8EE"/>
+<rect x="521" y="178" width="448" height="22" fill="#E3E8EE"/>
+<line x1="520" y1="200" x2="970" y2="200" stroke="#8A949E" stroke-width="2"/>
+<text x="745" y="184" text-anchor="middle" font-size="23" font-weight="700" fill="#111111">비평 메타프롬프트 ◆</text>
+<text x="544" y="240" font-size="21" fill="#444444"># 현재 후보</text>
+<text x="564" y="272" font-size="21" fill="#222222">• 후보 하나</text>
+<text x="544" y="316" font-size="21" fill="#444444"># 예시 10개 (무작위)</text>
+<text x="564" y="348" font-size="21" font-weight="700" fill="#111111">• 입력 원문 · 생성한 출력</text>
+<text x="564" y="380" font-size="21" font-weight="700" fill="#111111">• 정답 출력</text>
+<line x1="745" y1="408" x2="745" y2="424" stroke="#555555" stroke-width="2" marker-end="url(#ahc)"/>
+<rect x="520" y="428" width="450" height="88" rx="10" fill="#FBEFF3" stroke="#E2BFCB" stroke-width="2"/>
+<text x="745" y="462" text-anchor="middle" font-size="23" font-weight="700" fill="#111111">비평 · 제안</text>
+<text x="745" y="496" text-anchor="middle" font-size="20" fill="#222222">비교 기준을 스스로 정해 차이와 제안</text>
+<line x1="240" y1="410" x2="240" y2="556" stroke="#555555" stroke-width="2" marker-end="url(#ahc)"/>
+<text x="252" y="545" font-size="19" fill="#555555">점수 저장</text>
+<line x1="745" y1="516" x2="745" y2="556" stroke="#555555" stroke-width="2" marker-end="url(#ahc)"/>
+<text x="757" y="545" font-size="19" fill="#555555">비평 저장</text>
+<rect x="40" y="560" width="930" height="152" rx="10" fill="#FFFFFF" stroke="#111111" stroke-width="2.5"/>
+<text x="64" y="594" font-size="23" fill="#111111"><tspan font-weight="700">프롬프트 기록</tspan><tspan font-size="20" fill="#444444">  지금까지 평가한 프롬프트 전부, 점수순 정렬</tspan></text>
+<rect x="64" y="610" width="882" height="28" rx="4" fill="#EEF1F4"/>
+<rect x="64" y="644" width="882" height="28" rx="4" fill="#EEF1F4"/>
+<rect x="64" y="678" width="882" height="28" rx="4" fill="#EEF1F4"/>
+<text x="80" y="631" font-size="19" fill="#333333">프롬프트 1 · 점수 · 비평</text>
+<text x="80" y="665" font-size="19" fill="#333333">프롬프트 2 · 점수 · 비평</text>
+<text x="80" y="699" font-size="19" fill="#333333">…</text>
+<path d="M970,694 H1270 V669" fill="none" stroke="#555555" stroke-width="2" marker-end="url(#ahc)"/>
+<polygon points="1270,555 1420,610 1270,665 1120,610" fill="#E8F3EC" stroke="#8DB39B" stroke-width="2"/>
+<text x="1270" y="604" text-anchor="middle" font-size="22" font-weight="700" fill="#111111">100스텝째?</text>
+<text x="1270" y="632" text-anchor="middle" font-size="18" fill="#333333">점수 기준 없음</text>
+<line x1="1420" y1="610" x2="1470" y2="610" stroke="#555555" stroke-width="2" marker-end="url(#ahc)"/>
+<text x="1428" y="598" font-size="19" fill="#555555">예</text>
+<rect x="1474" y="568" width="186" height="84" rx="10" fill="#E8F3EC" stroke="#8DB39B" stroke-width="2"/>
+<text x="1567" y="602" text-anchor="middle" font-size="21" font-weight="700" fill="#111111">끝</text>
+<text x="1567" y="632" text-anchor="middle" font-size="18" fill="#333333">dev 1등이 최종</text>
+<text x="1474" y="680" font-size="18" fill="#555555">옆 흐름: 5스텝마다 dev로</text>
+<text x="1474" y="704" font-size="18" fill="#555555">다시 채점해 dev 1등 갱신</text>
+<line x1="1270" y1="555" x2="1270" y2="494" stroke="#555555" stroke-width="2" marker-end="url(#ahc)"/>
+<text x="1282" y="534" font-size="19" fill="#555555">아니요</text>
+<rect x="1080" y="150" width="580" height="340" rx="10" fill="#F7F8FA" stroke="#8A949E" stroke-width="2"/>
+<rect x="1081" y="151" width="578" height="49" rx="9" fill="#E3E8EE"/>
+<rect x="1081" y="178" width="578" height="22" fill="#E3E8EE"/>
+<line x1="1080" y1="200" x2="1660" y2="200" stroke="#8A949E" stroke-width="2"/>
+<text x="1370" y="184" text-anchor="middle" font-size="23" font-weight="700" fill="#111111">새 프롬프트 메타프롬프트 ◆</text>
+<text x="1104" y="240" font-size="21" font-weight="700" fill="#111111"># 지난 프롬프트 상위 10개</text>
+<text x="1124" y="272" font-size="21" fill="#222222">• 기록에서 점수·비평째로 꺼냄</text>
+<text x="1124" y="304" font-size="21" fill="#222222">• 낮은 점수 → 높은 점수 순</text>
+<text x="1104" y="348" font-size="21" fill="#444444"># 예시 2개 (무작위)</text>
+<text x="1124" y="380" font-size="21" font-weight="700" fill="#111111">• 입력 원문 + 정답 출력</text>
+<text x="1104" y="424" font-size="21" fill="#444444"># 작성 순서</text>
+<text x="1124" y="456" font-size="21" fill="#222222">• 높고 낮은 점수 비교 → 제안 → 새 지시문</text>
+<path d="M970,590 H1030 V320 H1076" fill="none" stroke="#555555" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahc)"/>
+<text x="1056" y="460" text-anchor="middle" font-size="18" fill="#555555" transform="rotate(-90 1056 460)">상위 10개 꺼냄</text>
+<line x1="1370" y1="150" x2="1370" y2="124" stroke="#555555" stroke-width="2" marker-end="url(#ahc)"/>
+<rect x="1080" y="10" width="580" height="110" rx="10" fill="#FBEFF3" stroke="#E2BFCB" stroke-width="2"/>
+<text x="1370" y="44" text-anchor="middle" font-size="24" font-weight="700" fill="#111111">새 프롬프트 생성</text>
+<text x="1370" y="76" text-anchor="middle" font-size="20" fill="#222222">같은 메타프롬프트로 3번 생성</text>
+<text x="1370" y="104" text-anchor="middle" font-size="20" fill="#222222">겹치면 버림 · 고르지 않고 3개 모두</text>
+</svg>

@@ -1,0 +1,408 @@
+# Role
+You are an LLM optimizer that revises the prompt of a dialogue summarization task. Use the eval results and the root cause analysis & action policy below to write an improved prompt.
+
+# Current Prompt
+<current_prompt>
+Here is a document:
+
+INSERT_INPUT_HERE
+
+Write a summary within <summary> tags for it.
+</current_prompt>
+
+# Security Guideline
+(none)
+
+# Eval Results
+Quantitative (ROUGE against the reference summary, mean over 200 outputs): rouge1 0.343, rouge2 0.119, rougeL 0.259
+Qualitative (rubric judge, mean overall score 86.4 / 100 over 200 outputs):
+Per-output results for a random 50 of the 200 outputs:
+[Output 1] ROUGE-1 0.500 | judge score 94
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is concise; it conveys the essential points without unnecessary filler.
+- faithfulness: All statements in the summary are supported by the dialogue; no extra or inaccurate information is introduced.
+- coverage: The summary captures the main elements: job inquiry, confirmation, Andrew’s qualifications, request for CV in both languages, sending the CV, and the closing thanks.
+- coherence: The sentences are logically ordered and flow together as a cohesive whole.
+[Output 2] ROUGE-1 0.406 | judge score 55
+- clarity: The summary is easy to read and the sentences flow logically, making the main points clear.
+- conciseness: The wording is succinct; there is no unnecessary repetition or filler.
+- faithfulness: The summary adds information not present (e.g., “expressing disbelief”) and incorrectly states that Megan didn’t provide the selfie, whereas the dialogue includes a file attachment. These inaccuracies reduce faithfulness.
+- coverage: The summary captures most of the core exchange (Danny Dyer sighting, location, photo request, compliment) but omits Megan’s “I don’t know and I don’t care” remark and misrepresents the selfie sharing, so coverage is incomplete.
+- coherence: The sentences are well‑structured and form a coherent paragraph that reads smoothly.
+[Output 3] ROUGE-1 0.190 | judge score 55
+- clarity: The summary is written in clear, straightforward sentences and can be understood on a single read.
+- conciseness: The summary is a bit wordy and repeats ideas (e.g., “April asks… and Thomas is confused” could be shorter), but it does not contain excessive filler.
+- faithfulness: It misrepresents a key point: April actually says the grades are *not* available (“of course you didn’t”), yet the summary claims she “confirms they are.” This factual error hurts faithfulness.
+- coverage: The summary mentions most speakers and the main topics (test, grades, jokes, GIF, heart), but it omits Thomas’s “ooooh” reaction and Richard’s “I see I see” comment, and it slightly distorts Mary’s line.
+- coherence: The summary flows logically from one speaker to the next and reads as a cohesive paragraph.
+[Output 4] ROUGE-1 0.325 | judge score 88
+- clarity: The summary is easy to understand; it conveys the main points in straightforward language.
+- conciseness: The summary is fairly concise, though a few words could be trimmed, it avoids major filler or repetition.
+- faithfulness: All statements in the summary are supported by the dialogue; the paraphrasing remains faithful to the speakers’ intent.
+- coverage: The summary captures the key information: Ann’s postgraduate application, job‑change plans, need for experience, paid‑internship plan, financial sacrifices, and the light‑hearted cost‑cutting jokes.
+- coherence: The summary is well‑structured, flowing logically from Ann’s announcement to the practical considerations and the closing banter.
+[Output 5] ROUGE-1 0.333 | judge score 94
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is tight; it conveys the dialogue’s points without unnecessary filler.
+- faithfulness: All statements in the summary are directly supported by the dialogue lines.
+- coverage: The summary captures every key exchange: John’s attendance, Tom’s question about Wendy, John’s affirmation, and Katy’s happiness.
+- coherence: The sentences flow logically and form a cohesive single statement.
+[Output 6] ROUGE-1 0.411 | judge score 78
+- clarity: The summary is clear and easy to understand on a single read.
+- conciseness: The wording is fairly concise, though a few phrases could be trimmed without loss of meaning.
+- faithfulness: The summary incorrectly states that Clara shares a photo of her robe, whereas the photo is actually posted by Paige. All other statements are supported.
+- coverage: The summary captures the main points—Paige’s search, Clara’s fluffy/bunny recommendation, Natalia’s comment on hotel robes, the photo exchange, and Paige’s decision between bunny or bear—but omits some minor details like Clara falling asleep in the robe and Natalia’s enthusiastic “that’s what I’m talking about.”
+- coherence: The summary is well‑structured and reads as a coherent whole.
+[Output 7] ROUGE-1 0.381 | judge score 70
+- clarity: The summary is easy to understand and follows a logical order.
+- conciseness: The wording is fairly tight with no obvious filler, though a few words could be trimmed.
+- faithfulness: The summary misstates details: it says Harry might travel to Belgium (actually Olivia is the one), and attributes the month of November to Harry’s statement (the month was mentioned by Olivia, not Harry).
+- coverage: The main points—birthday day, party plans, potential Belgium trip, supervisor’s influence, and promise to update—are included, but the inaccuracies reduce the completeness of the coverage.
+- coherence: The sentences flow together smoothly, forming a coherent paragraph.
+[Output 8] ROUGE-1 0.127 | judge score 94
+- clarity: The summary is clear and easy to understand on a single read.
+- conciseness: The wording is concise; it avoids unnecessary detail or repetition.
+- faithfulness: All statements in the summary are directly supported by the dialogue; no unsupported claims are made.
+- coverage: The summary captures the main points of the conversation—greetings, checking in, early departure reason, Uber incident, Lucas’s concern, and the good‑night/next‑weekend plan. Minor details (e.g., brief banter) are omitted but not essential.
+- coherence: The summary is well‑structured and reads as a coherent, connected whole.
+[Output 9] ROUGE-1 0.216 | judge score 92
+- clarity: The summary is straightforward and easy to understand on a first read.
+- conciseness: The wording is brief and avoids unnecessary detail; it conveys the dialogue’s points without filler.
+- faithfulness: All statements in the summary are directly supported by the dialogue lines.
+- coverage: The summary captures every speaker’s contribution and the main content of the exchange.
+- coherence: The sentences are logically ordered and read as a cohesive description of the conversation.
+[Output 10] ROUGE-1 0.416 | judge score 92
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is concise; it avoids unnecessary repetition and filler.
+- faithfulness: All statements in the summary are directly supported by the dialogue.
+- coverage: The summary captures all the essential points of the conversation, omitting only trivial greetings.
+- coherence: The summary is well‑structured and reads as a coherent, connected paragraph.
+[Output 11] ROUGE-1 0.388 | judge score 92
+- clarity: The summary is easy to understand; the main points are presented in a straightforward manner.
+- conciseness: The wording is concise with no obvious filler or repetition; it conveys the essential information succinctly.
+- faithfulness: All statements in the summary are supported by the dialogue. No facts are added or contradicted.
+- coverage: The summary captures the core elements: Adam’s complaint, his request to turn off music, Ewa’s hostile replies, the police threat, and the profanity‑filled ending. Minor details (e.g., Adam mentioning knocking on doors or specific vulnerable residents) are omitted but not essential.
+- coherence: The summary is well‑structured, with a logical flow from the complaint to the escalation and final impasse.
+[Output 12] ROUGE-1 0.407 | judge score 85
+- clarity: The summary is easy to understand; it conveys the main exchange in a straightforward way.
+- conciseness: The wording is concise with no obvious filler or repetition, keeping the essential points.
+- faithfulness: All major statements match the dialogue, but the final line “Barb thanking Dina for the chat” is not explicitly present in the conversation, making this part slightly inaccurate.
+- coverage: The summary captures the key elements: the burnt red sweater, the new similar sweater, Barb’s plan, Bob’s recent marriage, and Barb dropping the idea. Minor side remarks are omitted, which is acceptable.
+- coherence: The summary is well‑structured, presenting the events in a logical, connected order.
+[Output 13] ROUGE-1 0.165 | judge score 94
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is concise; it avoids unnecessary repetition or filler.
+- faithfulness: All statements in the summary are directly supported by the dialogue.
+- coverage: The summary captures the main points of the conversation, including the greeting, thesis topic exchange, suggested change, Ron’s reaction, Calvin’s reassurance and offer of help, and the closing goodbyes.
+- coherence: The summary is well‑structured and reads as a cohesive whole.
+[Output 14] ROUGE-1 0.255 | judge score 78
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is concise; it conveys the main points without unnecessary filler.
+- faithfulness: The summary misstates who initiates the final request: in the dialogue Eva says “Give me a call when you’re done,” but the summary says Frank tells Eva to call him.
+- coverage: The summary captures the essential information—movie title, premiere timing, weekend invitation, Sunday agreement, ticket booking, and the follow‑up call—though it omits Eva’s comment about being busy with work.
+- coherence: The sentences are logically ordered and flow smoothly as a single paragraph.
+[Output 15] ROUGE-1 0.430 | judge score 90
+- clarity: The summary is easy to understand; it conveys the exchange in a straightforward manner.
+- conciseness: The wording is succinct, avoiding unnecessary detail or repetition.
+- faithfulness: All statements in the summary are supported by the dialogue; no unsupported claims are added.
+- coverage: The summary captures the main points: Megan’s question, the Felix/Flix discussion, and the dog‑name remark, covering the essential content.
+- coherence: The summary is well‑structured and reads as a cohesive whole.
+[Output 16] ROUGE-1 0.370 | judge score 78
+- clarity: The summary is clearly written and easy to understand on a single read.
+- conciseness: The wording is concise; there is no noticeable filler or unnecessary repetition.
+- faithfulness: The summary accurately reflects the main points of the dialogue, though it omits some specifics (e.g., Fanny’s many viewings of Avatar and its status as a top Christmas‑season TV choice) and slightly generalizes the comparison with Home Alone.
+- coverage: The core elements are covered—discussion of Avatar, mention of Home Alone as a holiday staple, Christy’s change of opinion, favorite aspects of the film, and the cinema plan—but several details from the conversation are left out.
+- coherence: The summary is well‑structured and reads as a smooth, connected paragraph.
+[Output 17] ROUGE-1 0.345 | judge score 55
+- clarity: The summary is clearly written and easy to understand in a single read.
+- conciseness: The wording is concise; it avoids unnecessary repetition or filler.
+- faithfulness: The summary attributes a breastfeeding tip to the responders, but in the dialogue breastfeeding was Anna’s own plan, not a suggestion. It also omits several tips that were given (e.g., “don’t eat too much,” “move your body a lot,” “stay busy with the baby,” and “sleep as much as possible”). Thus not all statements are fully supported by the dialogue.
+- coverage: The summary captures the main request and mentions several of the tips, but it leaves out a number of distinct pieces of advice and misrepresents the source of the breastfeeding comment. Key information is missing.
+- coherence: The summary is well‑structured and reads as a coherent whole.
+[Output 18] ROUGE-1 0.552 | judge score 92
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is concise; it avoids unnecessary detail or repetition.
+- faithfulness: All statements in the summary are supported by the dialogue and no unsupported information is added.
+- coverage: The summary captures the main points: Kylie’s concern about Alex’s whereabouts and his parents’ lack of knowledge, and Eli’s explanation of an emergency and his promise to inform the parents.
+- coherence: The summary is well‑structured, presenting the information as a coherent whole.
+[Output 19] ROUGE-1 0.617 | judge score 90
+- clarity: The summary is easy to understand; the main points are expressed clearly in a single read.
+- conciseness: The wording is fairly tight; there is no obvious filler or repetition, though a few words could be trimmed.
+- faithfulness: All statements in the summary are supported by the dialogue: the vaccination question, the reason (sick child), Jill’s surprise, her agreement to pick up Emma, and her offer to have her mom watch.
+- coverage: The summary captures the essential information: the vaccination query, the context of a sick child, and Jill’s response with the plan involving her mother.
+- coherence: The sentences flow logically and form a cohesive description of the exchange.
+[Output 20] ROUGE-1 0.336 | judge score 92
+- clarity: The summary is easy to understand; the main points are expressed in clear, straightforward language.
+- conciseness: The wording is concise with no obvious filler or repetition; it conveys the dialogue’s essence efficiently.
+- faithfulness: All claims in the summary are directly supported by the dialogue: Amelia’s weed‑sleep routine, her wish for something meaningful, Oscar’s advice to quit old habits, the football suggestion, the hint of a new opportunity, and Amelia’s agreement.
+- coverage: The summary captures the key information: Amelia’s problem and desire, Oscar’s encouragement and specific suggestion, and the implied future plan. Minor lines (e.g., Oscar’s brief “what do you mean…”) are omitted but not essential.
+- coherence: The sentences are logically ordered and flow as a unified paragraph, making the summary read as a coherent whole.
+[Output 21] ROUGE-1 0.517 | judge score 92
+- clarity: The summary is easy to understand; the sentences are straightforward and convey the main points without ambiguity.
+- conciseness: The wording is concise, avoiding unnecessary repetition or filler while still covering the essential actions.
+- faithfulness: All statements in the summary are supported by the dialogue: Isla’s offer, Emmeline’s calendar and pink‑flower pen request, Nora’s intent to check and inform, and the plan to order next week.
+- coverage: The summary captures the key information—Isla’s initiative, Emmeline’s specific item request, Nora’s checking role, and the timing of the order. Minor details (e.g., giving items at school) are omitted but not essential.
+- coherence: The summary is well‑structured, presenting the participants and their contributions in a logical, connected flow.
+[Output 22] ROUGE-1 0.359 | judge score 92
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is concise; there are no unnecessary repetitions or filler words.
+- faithfulness: All statements in the summary are supported by the dialogue, accurately reflecting Nancy’s request, Nata’s condition, and Nancy’s agreement.
+- coverage: The summary captures the essential points: Nancy’s need for foundation advice, Nata’s stipulation to go together, and Nancy’s consent.
+- coherence: The sentences flow logically, forming a coherent single paragraph.
+[Output 23] ROUGE-1 0.265 | judge score 55
+- clarity: The summary is written in clear, straightforward language and is easy to understand on a single read.
+- conciseness: The summary is relatively concise, though it includes a few extra phrases that are not needed to convey the core dialogue.
+- faithfulness: The summary adds information not present in the dialogue (e.g., describing buttermilk as a fermented milk product and saying it “typically contains lactose”) and misrepresents Susan’s comment, which actually suggested buttermilk would not bother Maria rather than being unsafe.
+- coverage: The summary captures the main points—Maria’s lactose‑intolerance concern, her desire to use almond milk, Joanne’s comment about buttermilk as a substitute, and Susan’s suggestion about fermented milks—but it distorts some details, so coverage is only partial.
+- coherence: The summary is well‑structured and reads as a coherent paragraph.
+[Output 24] ROUGE-1 0.413 | judge score 90
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is concise; it conveys the main points without unnecessary filler.
+- faithfulness: All statements in the summary are supported by the dialogue—Helen’s surprise Hawaiian “Shoyu Chicken,” the recipe from Nancy, the request to buy chicken, and John’s eager agreement.
+- coverage: The summary captures the essential information: the dish, its origin, the request to buy chicken, and John’s excitement. Minor nuances (John’s confusion) are omitted but not critical.
+- coherence: The sentences flow logically, forming a coherent, well‑structured description.
+[Output 25] ROUGE-1 0.133 | judge score 94
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is concise; it conveys the exchange without unnecessary filler.
+- faithfulness: All statements accurately reflect the dialogue: Willa’s question, Yehuda’s offline reason, and Willa’s “No problem” response.
+- coverage: The summary includes every key turn in the conversation.
+- coherence: The three sentences are logically ordered and read as a cohesive whole.
+[Output 26] ROUGE-1 0.527 | judge score 92
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is concise; it includes only the essential details without unnecessary filler.
+- faithfulness: All statements in the summary are directly supported by the dialogue.
+- coverage: The summary captures the main points: weight‑loss goal, diabetes diagnosis, prescribed low‑sugar diet, the posted meal‑plan photo, and Aria’s sympathetic, supportive response.
+- coherence: The sentences are logically ordered and read as a cohesive whole.
+[Output 27] ROUGE-1 0.238 | judge score 88
+- clarity: The summary is easy to understand; the sentences flow logically and convey the main ideas without ambiguity.
+- conciseness: The wording is fairly tight; there is no obvious filler or repetition, though a few words (e.g., “mainly celebrated”) could be trimmed slightly.
+- faithfulness: All claims are backed by the dialogue: Jacob’s comparison to Christmas, Daniel’s description of Hanukkah as a smaller, child‑focused holiday, the candle‑lighting, food, and coin gifts, and the contrast between American and Israeli observance. The phrase “religious observances” is an inferred description of candle‑lighting, which is reasonable given the context.
+- coverage: The summary captures the essential points: Jacob’s initial belief, Daniel’s correction, the modest nature of the holiday in Israel, typical customs (candles, food, coins/dreidel), and the difference in prominence between the U.S. and Israel. Minor details like “donuts” and “greasy stuff” are omitted but not critical.
+- coherence: The summary is well‑structured, presenting the conversation’s progression in a logical order and reading as a unified paragraph.
+[Output 28] ROUGE-1 0.276 | judge score 95
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is tight; there are no unnecessary repetitions or filler.
+- faithfulness: All statements in the summary are directly supported by the dialogue.
+- coverage: The summary captures the essential points: Peter’s location in Italy and the more specific region, Abruzzo, as well as the speakers involved.
+- coherence: The sentences are logically ordered and form a cohesive whole.
+[Output 29] ROUGE-1 0.163 | judge score 92
+- clarity: The summary is easy to read and clearly conveys who is talking about what, making it understandable on a single read.
+- conciseness: The wording is succinct; it avoids unnecessary repetition and includes only the essential points.
+- faithfulness: All statements in the summary are directly supported by the dialogue (e.g., Steve’s Spain trip, Dirk’s Miami suggestion, multiple mentions of Colombia, Helen’s alternatives, and the final consensus).
+- coverage: The summary captures the main topics: Craig’s indecision, the list of possible regions, Steve’s Spain plan, Dirk’s Miami idea, the growing interest in Colombia, Helen’s options, and the concluding agreement. Minor side comments are omitted, which is acceptable for a summary.
+- coherence: The sentences are logically ordered and flow together as a unified description of the conversation.
+[Output 30] ROUGE-1 0.490 | judge score 88
+- clarity: The summary is clear and easy to understand in a single read.
+- conciseness: The wording is mostly concise, though a few phrases could be trimmed without losing meaning.
+- faithfulness: All statements are supported by the dialogue, though “critical condition” is an inferred description rather than a direct quote.
+- coverage: The summary captures all the main points: the Staten Island shooting, the policeman wounded by friendly fire, his ICU admission and severe abdominal injuries, the friend’s information, stabilization efforts, journalists being kept uninformed, and Alex’s request for updates.
+- coherence: The summary is well‑structured and flows logically as a single paragraph.
+[Output 31] ROUGE-1 0.286 | judge score 92
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is concise; it conveys the exchange without unnecessary filler.
+- faithfulness: All statements in the summary are supported by the dialogue (Audrey shows something, Peter has seen it and finds it funny, Audrey calls him meme king, Peter agrees).
+- coverage: The summary captures the main points: the shared content, Peter’s prior exposure, Audrey’s praise, and Peter’s agreement.
+- coherence: The sentences flow logically, forming a coherent description of the interaction.
+[Output 32] ROUGE-1 0.391 | judge score 96
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is tight; there are no unnecessary repetitions or filler.
+- faithfulness: All statements in the summary are directly supported by the dialogue.
+- coverage: The summary captures all key points: Tina’s questions, Sam’s conditional comment and sweater suggestion, and Tina’s thanks.
+- coherence: The sentences flow logically, forming a cohesive short paragraph.
+[Output 33] ROUGE-1 0.400 | judge score 85
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The summary conveys the main points without unnecessary wording or repetition.
+- faithfulness: All statements are supported by the dialogue, though the phrase “leaving to go home” adds a slight inference not explicitly stated.
+- coverage: The summary captures the essential information: dictionary offer, meeting coordination, return timing, project source need, Lucas suggestion, and the conversation’s close. Minor details are omitted but not critical.
+- coherence: The summary is well‑structured and flows logically from one idea to the next.
+[Output 34] ROUGE-1 0.440 | judge score 94
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is concise; it conveys the essential points without unnecessary filler.
+- faithfulness: All statements in the summary are supported by the dialogue; no extra or inaccurate information is introduced.
+- coverage: The summary captures the key elements: the invitation, Niclause’s receipt confirmation, his question about Elijah’s attendance, Elijah’s agreement, and the plan to meet.
+- coherence: The sentences flow logically, forming a coherent, connected description of the exchange.
+[Output 35] ROUGE-1 0.367 | judge score 94
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is tight; there are no unnecessary repetitions or filler words.
+- faithfulness: All statements in the summary are directly supported by the dialogue.
+- coverage: The summary captures every speaker’s contribution and the main points of the exchange.
+- coherence: The sentences are logically ordered and read as a cohesive whole.
+[Output 36] ROUGE-1 0.198 | judge score 92
+- clarity: The summary is easy to understand; it conveys the exchange in clear, straightforward language.
+- conciseness: The summary is mostly concise, though the final sentence repeats information already given, adding a small amount of filler.
+- faithfulness: All statements in the summary are directly supported by the dialogue; no unsupported details are introduced.
+- coverage: The summary includes every main point: Claudia’s query, Richard’s instructions about the White Room and water, the affirmative responses, Alex’s clarification question, and Richard’s confirmation.
+- coherence: The summary is well‑structured, with sentences flowing logically from one idea to the next.
+[Output 37] ROUGE-1 0.237 | judge score 90
+- clarity: The summary is easy to read and clearly conveys the main points of the dialogue in a single pass.
+- conciseness: The wording is a bit wordy in places, but it avoids major repetition or filler; overall it is reasonably concise.
+- faithfulness: All statements in the summary are supported by the dialogue; no unsupported claims are introduced.
+- coverage: The summary captures the key elements: the accident and wall damage, Jeff’s uncertainty and potential £5,000 cost, Andrew’s advice about the company, Visa coverage, and a declaration, Mario’s suggested excuse, Angelo’s presence in the car, and Jeff’s pessimism.
+- coherence: The summary is well‑structured, with a logical flow that ties the participants’ contributions together.
+[Output 38] ROUGE-1 0.317 | judge score 94
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is tight; there are no obvious filler words or unnecessary repetition.
+- faithfulness: All claims in the summary are directly supported by the dialogue (friend plays with girlfriend, the specific game suggestions, price note for Onitama, and Noah’s gratitude).
+- coverage: The summary captures the essential points: the gifting context, the girlfriend‑play detail, the four game recommendations with the price distinction, and Noah’s response. Minor dialogue details are omitted but not essential.
+- coherence: The sentences flow logically, forming a cohesive paragraph.
+[Output 39] ROUGE-1 0.314 | judge score 94
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is tight; it conveys the exchange without unnecessary filler.
+- faithfulness: All statements in the summary are directly supported by the dialogue.
+- coverage: The summary captures the main points: Mitchell’s question and photo, Lorenzo’s gratitude and claim it saved his life, Mitchell’s humorous reply, and Lorenzo’s “back in two minutes” comment.
+- coherence: The sentences flow logically, forming a cohesive description of the conversation.
+[Output 40] ROUGE-1 0.240 | judge score 85
+- clarity: The summary is easy to read and clearly conveys the main points of the conversation.
+- conciseness: The wording is fairly tight, though a few phrases (e.g., “casual, informal chat”) are slightly redundant.
+- faithfulness: All statements in the summary are supported by the dialogue; no unsupported claims are made.
+- coverage: The summary captures the central topics—Caron’s situation and plans, Rachel’s weekend routine, acting classes, law interest, autocorrect joke, and the friendly sign‑off—but omits several minor details (baby‑father comment, Gloucester reference, LinkedIn question, etc.).
+- coherence: The summary is well‑structured and flows logically from one idea to the next.
+[Output 41] ROUGE-1 0.289 | judge score 90
+- clarity: The summary is easy to read and understand in a single pass.
+- conciseness: The wording is fairly tight; only minor extra phrasing could be trimmed, but there’s no significant filler.
+- faithfulness: All statements are supported by the dialogue: the trip planning, weather comment, John’s pre‑planned activities, Lisa’s relaxed attitude, and the mutual anticipation are all present in the exchange.
+- coverage: The summary captures the main points—weather concerns, activity planning, contrasting attitudes, and the upbeat ending. It omits only trivial details (the photo and the boots/sandals remark), which does not affect overall coverage.
+- coherence: The summary is well‑structured, moving logically from the trip context to weather, planning, attitudes, and concluding with shared excitement.
+[Output 42] ROUGE-1 0.378 | judge score 72
+- clarity: The summary is easy to read and the sequence of events is clear.
+- conciseness: The summary includes a few unnecessary phrases (e.g., “casual, friendly tone,” “mutual appreciation and a friendly goodbye”) that add length without adding essential information.
+- faithfulness: Most statements match the dialogue, but the description of Bella’s tone and the claim of a “friendly goodbye” are not directly supported by the conversation.
+- coverage: The summary captures the main points—request for interview tips, the upcoming interview, the 4 pm meeting, thanks, and the reminder to be on time—though it also adds extraneous details.
+- coherence: The sentences flow logically and form a coherent paragraph.
+[Output 43] ROUGE-1 0.120 | judge score 94
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is concise; it avoids unnecessary repetition or filler.
+- faithfulness: All statements in the summary are directly supported by the dialogue.
+- coverage: The summary captures the main points: the mistaken file, Amanda’s recent move, the new flat, plans for a party, future contact, and Nate’s thanks. Minor side remarks are omitted but not essential.
+- coherence: The sentences are well‑ordered and form a coherent, connected description.
+[Output 44] ROUGE-1 0.378 | judge score 95
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is tight; there are no obvious redundancies or filler phrases.
+- faithfulness: All statements in the summary are directly supported by the dialogue.
+- coverage: The summary captures all the main points: the need for the book, failed library searches, seeking help from a senior student, mentioning Tony, and the plan to stay in touch.
+- coherence: The sentences are logically ordered and flow together as a cohesive paragraph.
+[Output 45] ROUGE-1 0.289 | judge score 94
+- clarity: The summary is easy to understand; the sentences convey the dialogue’s main points clearly.
+- conciseness: The wording is concise with no obvious filler or repetition, presenting the information efficiently.
+- faithfulness: All statements in the summary are directly supported by the dialogue; no extra or inaccurate claims are introduced.
+- coverage: The summary captures every key element: Howard’s positive remarks about Romania, Julie’s concerns about traveling with kids and desire to see Eastern Europe, Howard’s suggestion of the Balkans, and his negative experience in Greece.
+- coherence: The summary is well‑structured, with a logical flow from Howard’s comments to Julie’s response and back to Howard’s suggestions.
+[Output 46] ROUGE-1 0.373 | judge score 65
+- clarity: The summary is easy to read and the main ideas are presented in a straightforward way.
+- conciseness: The wording is fairly tight, though a few extra words (“are excited about a new baby”) add little beyond what’s needed.
+- faithfulness: The summary contains an inaccurate claim: the dialogue ends with Abigail thanking Lauren, not the reverse. That statement is not supported by the conversation.
+- coverage: The summary captures most key points (gender, name options, congratulations, support) but omits the detail that Emily is Robert’s late grandmother and misstates who thanks whom at the end.
+- coherence: The sentences flow logically and form a cohesive paragraph, despite the factual error about the final thank‑you.
+[Output 47] ROUGE-1 0.410 | judge score 88
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is concise; it includes only the essential details without filler or repetition.
+- faithfulness: All statements are supported by the dialogue except the description of “:*” as a “heart emoji,” which is a slight mischaracterization (it’s a kiss emoticon).
+- coverage: The summary captures all the main points: Matthew’s radio comment, the accident, his reason for writing, Nancy’s plans to visit parents, change route, leave early, the GIF, and Nancy’s thanks.
+- coherence: The sentences flow logically and form a coherent, unified description.
+[Output 48] ROUGE-1 0.471 | judge score 85
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: Overall concise, but it repeats the idea that Rob wants to join (both “Rob wonders if he can join” and later “Rob asks if he can join”), which is slightly redundant.
+- faithfulness: All statements are supported by the dialogue; the only minor inference is that Mike and Jessy are part of the party, which is implied by Jenny’s comment.
+- coverage: The summary captures the main points: Jenny’s stay‑in‑town party plans, approximate guest count, the mention of Mike and Jessy, Rob’s desire to join, and Jenny’s promise to call the next day. Minor details (her dislike of travel, weather comment) are omitted but not essential.
+- coherence: The summary is well‑structured and reads as a cohesive whole.
+[Output 49] ROUGE-1 0.373 | judge score 94
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is tight; there are no obvious redundancies or filler.
+- faithfulness: All statements in the summary are directly supported by the dialogue; no extra or inaccurate information is introduced.
+- coverage: The summary captures all the essential points: Vanessa’s lack of work, David’s long‑term translation project, her request for leads, his offer to ask Kate, and her gratitude.
+- coherence: The sentences are logically ordered and flow together as a cohesive whole.
+[Output 50] ROUGE-1 0.592 | judge score 93
+- clarity: The summary is straightforward and easy to understand on a single read.
+- conciseness: The wording is tight; there are no obvious redundancies or filler words.
+- faithfulness: All statements (train delay, arrival time, Polly’s worry, her plan to wait in the car, and the goodbye) are directly supported by the dialogue.
+- coverage: The summary captures the essential points of the exchange, though it omits minor details like the exact location (Newport) and the initial greeting, which are not central to the main information.
+- coherence: The two‑sentence summary is well‑structured and reads as a cohesive whole.
+
+# Root Cause Analysis & Action Policy
+<root_cause>
+1. **Overly Minimal Prompt** – The current prompt only says “Write a summary …” and provides no guidance on length, style, or content scope.  
+   *Missing*: explicit length/conciseness constraint, coverage requirement, and style/formatting directions.
+
+2. **No Faithfulness / No‑Hallucination Directive** – There is no rule prohibiting the model from adding, inferring, or re‑interpreting information that does not appear verbatim in the document.  
+   *Missing*: a “only include information explicitly stated” clause and a prohibition on speculation or invented details.
+
+3. **Insufficient Coverage Guidance** – The prompt does not require the summary to mention all fact‑bearing turns (e.g., key actions, questions, answers, names, dates, numbers). Consequently, important but small details are omitted, hurting the coverage dimension of the rubric and ROUGE recall.
+
+4. **Lack of Speaker‑Attribution Instructions** – For dialogues the prompt never asks the model to preserve who said what or to verify attributions, leading to frequent mis‑attributions.
+
+5. **No Structural / Ordering Requirements** – The model is not told to keep the summary in chronological order, to output a single paragraph, or to avoid redundant repetitions, resulting in occasional incoherent or out‑of‑order summaries.
+
+6. **Unspecified Tag Usage** – Although the prompt mentions “<summary> tags”, it never mandates that the tags be the *only* output or that the summary be wrapped exactly once, creating possible formatting inconsistencies.
+
+7. **No Style / Neutral‑Language Constraint** – The prompt does not forbid subjective adjectives, evaluations, or inferred emotions, so the model sometimes injects unwarranted tone (“excited”, “low‑impact”, etc.).
+
+8. **No Lexical Overlap / ROUGE Guidance** – The model is free to paraphrase aggressively, which reduces overlap with the reference summary; the prompt never asks to retain important proper nouns, numbers, or exact phrasing when possible.
+
+9. **Absence of a Self‑Check Checklist** – Without a built‑in verification step the model does not systematically audit faithfulness, length, attribution, or coherence before emitting the final output, leading to variable rubric scores.
+</root_cause>
+<action_policy>
+**Rule 1 – Length & Conciseness**  
+- *Produce a summary of 3‑5 sentences (≈ 40‑80 words), contained in a single paragraph.*  
+- *Rationale*: Guarantees brevity, prevents filler, and standardises output length for consistent ROUGE scoring.
+
+**Rule 2 – Strict Faithfulness**  
+- *Include only information that appears **exactly** in the source document. Do **not** infer, guess, or add any detail, motivation, or emotion that is not verbatim.*  
+- *Rationale*: Eliminates hallucinations and mis‑attributions.
+
+**Rule 3 – Full Coverage of Fact‑Bearing Turns**  
+- *Identify every factual turn (names, dates, times, amounts, actions, questions, answers) and ensure it appears in the summary unless it is pure small‑talk filler.*  
+- *Rationale*: Improves recall and rubric coverage.
+
+**Rule 4 – Accurate Speaker Attribution (when dialogue)**  
+- *If the source is a dialogue, retain the correct speaker identifier (e.g., “Anna says …”). Do not re‑attribute statements; if unsure, keep the original pronoun.*  
+- *Rationale*: Prevents attribution errors.
+
+**Rule 5 – Chronological & Coherent Structure**  
+- *Order sentences in the same logical/temporal order as the original text. Use simple conjunctions to link ideas so the paragraph reads smoothly.*  
+- *Rationale*: Enhances coherence and readability.
+
+**Rule 6 – Tag Enforcement**  
+- *Wrap **only** the final summary with `<summary>` and `</summary>` tags. No extra text or markup may appear before, after, or inside the tags.*  
+- *Rationale*: Guarantees downstream parsing consistency.
+
+**Rule 7 – Neutral Style & Lexical Overlap**  
+- *Use a factual, neutral tone; avoid adjectives, judgments, or speculative language.*  
+- *When possible, retain important proper nouns, numbers, and exact phrases from the source to maximise ROUGE overlap.*  
+- *Rationale*: Aligns with rubric expectations for style and improves quantitative scores.
+
+**Rule 8 – Self‑Check Checklist (executed by the model before output)**  
+- *Faithfulness*: Every sentence is supported verbatim by the source.  
+- *Length*: ≤ 5 sentences and ≤ 80 words.  
+- *Attribution*: All speaker references are correct.  
+- *Coverage*: All key factual turns are mentioned.  
+- *Structure*: Sentences are in chronological order and form one paragraph.  
+- *Tagging*: The summary is the only content inside `<summary>...</summary>`.*
+
+**Combined Prompt Example** (to be used for future runs):
+```
+Here is a document:
+
+INSERT_INPUT_HERE
+
+Summarise it following these rules:
+- 3‑5 sentences, ≤ 80 words, single paragraph.
+- Include **only** information explicitly present; no inference or added detail.
+- Preserve the correct speaker for each dialogue turn if speakers matter.
+- Mention every factual turn (names, dates, numbers, actions, questions, answers).
+- Keep the order chronological and use a neutral tone.
+- Retain important proper nouns and exact phrases when possible.
+- Wrap the entire summary with <summary> … </summary> and output nothing else.
+- Before responding, verify the self‑check checklist above.
+
+<summary>
+[Your summary here]
+</summary>
+```
+Implementing these eight concrete rules directly addresses every root cause identified across the batches and should raise both ROUGE scores (by keeping essential lexical items and limiting noise) and the qualitative rubric scores (by improving faithfulness, coverage, conciseness, coherence, style, and formatting).
+</action_policy>
+
+# Instructions
+1. Apply the action policy to fix the root causes, so that the revised prompt scores higher in the evaluation.
+2. Keep every rule in the security guideline in the revised prompt.
+3. Keep INSERT_INPUT_HERE exactly once, where the dialogue goes (do not mention it anywhere else), and ask for the summary within <summary> tags.
+4. Write the full revised prompt in <prompt> tags.

@@ -1,0 +1,8 @@
+<instruction>Summarize the material provided in the <input> section, capturing its main points or events, and place the concise summary inside <summary> tags.</instruction>
+
+=== NEW PROMPT
+Given the input:
+
+INSERT_INPUT_HERE
+
+Summarize the material provided in the <input> section, capturing its main points or events, and place the concise summary inside <summary> tags.

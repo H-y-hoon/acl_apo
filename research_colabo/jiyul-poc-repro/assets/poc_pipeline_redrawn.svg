@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1664" height="720" aria-label="PoC 파이프라인. 현재 프롬프트, 요약 생성, 평가를 거쳐 95점 이상이면 최종 프롬프트. 아니면 원인 분석 메타프롬프트가 현재 프롬프트와 평가 결과만 받아 실패 원인을 분석하고, 새 프롬프트 메타프롬프트가 현재 프롬프트, 보안 지침, 평가 결과, 원인 분석을 받아 후보 K개를 만든 뒤 하나를 골라 다시 현재 프롬프트로 돌아감" viewBox="0 0 1664 720" font-family="'Noto Sans KR', Arial, sans-serif">
+<rect width="1664" height="720" fill="#FFFFFF"/><defs><marker id="ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker></defs>
+<rect x="40" y="10" width="450" height="120" rx="10" fill="#F3F4F6" stroke="#8A949E" stroke-width="2"/>
+<text x="265" y="46" text-anchor="middle" font-size="24" font-weight="700" fill="#111111">현재 프롬프트</text>
+<text x="265" y="82" text-anchor="middle" font-size="21" fill="#222222">System + User + Query</text>
+<text x="265" y="112" text-anchor="middle" font-size="21" font-weight="700" fill="#111111">보안 · 가드레일</text>
+<rect x="40" y="170" width="450" height="100" rx="10" fill="#FBEFF3" stroke="#E2BFCB" stroke-width="2"/>
+<text x="265" y="208" text-anchor="middle" font-size="24" font-weight="700" fill="#111111">요약 생성</text>
+<text x="265" y="245" text-anchor="middle" font-size="21" fill="#222222">한 줄·상세 요약, 키워드, AI 추천</text>
+<rect x="40" y="310" width="450" height="120" rx="10" fill="#FBEFF3" stroke="#E2BFCB" stroke-width="2"/>
+<text x="265" y="346" text-anchor="middle" font-size="24" font-weight="700" fill="#111111">평가 (EvalOps)</text>
+<text x="265" y="382" text-anchor="middle" font-size="21" fill="#222222">정량: 평가 점수</text>
+<text x="265" y="414" text-anchor="middle" font-size="21" font-weight="700" fill="#111111">정성: 지표 5개 (명확성, 간결성 …)</text>
+<polygon points="265,465 455,520 265,575 75,520" fill="#E8F3EC" stroke="#8DB39B" stroke-width="2"/>
+<text x="265" y="528" text-anchor="middle" font-size="22" font-weight="700" fill="#111111">평가 점수 ≥ 95점?</text>
+<rect x="90" y="608" width="350" height="84" rx="10" fill="#E8F3EC" stroke="#8DB39B" stroke-width="2"/>
+<text x="265" y="658" text-anchor="middle" font-size="24" font-weight="700" fill="#111111">최종 프롬프트</text>
+<line x1="265" y1="130" x2="265" y2="166" stroke="#555555" stroke-width="2" marker-end="url(#ahp)"/>
+<line x1="265" y1="270" x2="265" y2="306" stroke="#555555" stroke-width="2" marker-end="url(#ahp)"/>
+<line x1="265" y1="430" x2="265" y2="461" stroke="#555555" stroke-width="2" marker-end="url(#ahp)"/>
+<line x1="265" y1="575" x2="265" y2="604" stroke="#555555" stroke-width="2" marker-end="url(#ahp)"/>
+<text x="280" y="597" font-size="20" fill="#555555">예</text>
+<path d="M455,520 H520 V70 H556" fill="none" stroke="#555555" stroke-width="2" marker-end="url(#ahp)"/>
+<text x="462" y="508" font-size="20" fill="#555555">아니요</text>
+<rect x="560" y="10" width="500" height="280" rx="10" fill="#F7F8FA" stroke="#8A949E" stroke-width="2"/>
+<rect x="561" y="11" width="498" height="51" rx="9" fill="#E3E8EE"/>
+<rect x="561" y="40" width="498" height="22" fill="#E3E8EE"/>
+<line x1="560" y1="62" x2="1060" y2="62" stroke="#8A949E" stroke-width="2"/>
+<text x="810" y="45" text-anchor="middle" font-size="23" font-weight="700" fill="#111111">원인 분석 메타프롬프트</text>
+<text x="584" y="108" font-size="21" fill="#444444"># 현재 프롬프트</text>
+<text x="604" y="142" font-size="21" fill="#222222">• System + User + Query</text>
+<text x="584" y="196" font-size="21" fill="#444444"># 평가 결과</text>
+<text x="604" y="230" font-size="21" fill="#222222">• 정량 평가 + <tspan font-weight="700" fill="#111111">정성 평가</tspan></text>
+<line x1="810" y1="290" x2="810" y2="336" stroke="#555555" stroke-width="2" marker-end="url(#ahp)"/>
+<rect x="560" y="340" width="500" height="160" rx="10" fill="#FBEFF3" stroke="#E2BFCB" stroke-width="2"/>
+<text x="810" y="380" text-anchor="middle" font-size="24" font-weight="700" fill="#111111">실패 원인 분석</text>
+<text x="810" y="418" text-anchor="middle" font-size="21" fill="#222222">평가를 근거로 원인을 분석</text>
+<text x="810" y="452" text-anchor="middle" font-size="21" fill="#222222">근본 원인 + 행동 정책 출력</text>
+<path d="M1060,420 H1110 V70 H1146" fill="none" stroke="#555555" stroke-width="2" marker-end="url(#ahp)"/>
+<rect x="1150" y="10" width="510" height="430" rx="10" fill="#F7F8FA" stroke="#8A949E" stroke-width="2"/>
+<rect x="1151" y="11" width="508" height="51" rx="9" fill="#E3E8EE"/>
+<rect x="1151" y="40" width="508" height="22" fill="#E3E8EE"/>
+<line x1="1150" y1="62" x2="1660" y2="62" stroke="#8A949E" stroke-width="2"/>
+<text x="1405" y="45" text-anchor="middle" font-size="23" font-weight="700" fill="#111111">새 프롬프트 메타프롬프트</text>
+<text x="1174" y="108" font-size="21" fill="#444444"># 현재 프롬프트</text>
+<text x="1194" y="140" font-size="21" fill="#222222">• System + User + Query</text>
+<text x="1174" y="190" font-size="21" font-weight="700" fill="#111111"># 보안 지침</text>
+<text x="1194" y="222" font-size="21" font-weight="700" fill="#111111">• 보안 · 가드레일</text>
+<text x="1174" y="272" font-size="21" fill="#444444"># 평가 결과</text>
+<text x="1194" y="304" font-size="21" fill="#222222">• 정량 평가 + <tspan font-weight="700" fill="#111111">정성 평가</tspan></text>
+<text x="1174" y="354" font-size="21" fill="#444444"># 원인 분석 · 행동 정책</text>
+<text x="1194" y="386" font-size="21" fill="#222222">• 실패 원인, 행동 정책</text>
+<line x1="1405" y1="440" x2="1405" y2="486" stroke="#555555" stroke-width="2" marker-end="url(#ahp)"/>
+<rect x="1150" y="490" width="510" height="150" rx="10" fill="#FBEFF3" stroke="#E2BFCB" stroke-width="2"/>
+<text x="1405" y="530" text-anchor="middle" font-size="24" font-weight="700" fill="#111111">새 프롬프트 생성 · 선택</text>
+<text x="1405" y="568" text-anchor="middle" font-size="21" fill="#222222">후보 K개를 만들고</text>
+<text x="1405" y="602" text-anchor="middle" font-size="21" font-weight="700" fill="#111111">그중 하나를 고름</text>
+<path d="M1405,640 V706 H14 V70 H36" fill="none" stroke="#555555" stroke-width="2" marker-end="url(#ahp)"/>
+<rect x="560" y="692" width="540" height="28" fill="#FFFFFF"/>
+<text x="830" y="713" text-anchor="middle" font-size="21" fill="#444444">고른 하나가 다음 현재 프롬프트 (하나만 들고 감)</text>
+</svg>

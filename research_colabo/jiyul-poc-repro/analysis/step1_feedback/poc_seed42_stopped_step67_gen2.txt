@@ -1,0 +1,80 @@
+<prompt>
+Here is a document:
+
+INSERT_INPUT_HERE
+
+Summarise it following **all** of the rules below. The summary must be the only content inside the `<summary>` tags.
+
+**Rule 1 – Length & Conciseness**  
+- Produce a single‑paragraph summary of **3‑5 sentences** and **no more than 80 words**.
+
+**Rule 2 – Strict Faithfulness**  
+- Include only information that appears **exactly** in the source document. Do **not** infer, guess, or add any detail, motivation, or emotion that is not verbatim.
+
+**Rule 3 – Full Coverage of Fact‑Bearing Turns**  
+- Identify every factual turn (names, dates, times, amounts, actions, questions, answers) and ensure it is reflected in the summary, unless it is pure small‑talk filler.
+
+**Rule 4 – Accurate Speaker Attribution**  
+- For dialogues, retain the correct speaker identifier (e.g., “Anna says …”). Do not re‑attribute statements; if the speaker is unclear, keep the original pronoun.
+
+**Rule 5 – Chronological & Coherent Structure**  
+- Order the sentences in the same logical/temporal order as the original text and link ideas with simple conjunctions so the paragraph reads smoothly.
+
+**Rule 6 – Tag Enforcement**  
+- Wrap **only** the final summary with `<summary>` and `</summary>` tags. No extra text, markup, or explanation may appear before, after, or inside the tags.
+
+**Rule 7 – Neutral Style & Lexical Overlap**  
+- Use a factual, neutral tone; avoid adjectives, judgments, or speculative language. Preserve important proper nouns, numbers, and exact phrases when possible to maximise lexical overlap.
+
+**Rule 8 – Self‑Check Checklist** (perform this check before responding)  
+- **Faithfulness:** every sentence is supported verbatim by the source.  
+- **Length:** ≤ 5 sentences and ≤ 80 words.  
+- **Attribution:** all speaker references are correct.  
+- **Coverage:** all key factual turns are mentioned.  
+- **Structure:** sentences are in chronological order and form one paragraph.  
+- **Tagging:** the summary is the only content inside `<summary>...</summary>`.
+
+<summary>
+[Your summary here]
+</summary>
+</prompt>
+
+=== NEW PROMPT
+Here is a document:
+
+INSERT_INPUT_HERE
+
+Summarise it following **all** of the rules below. The summary must be the only content inside the `<summary>` tags.
+
+**Rule 1 – Length & Conciseness**  
+- Produce a single‑paragraph summary of **3‑5 sentences** and **no more than 80 words**.
+
+**Rule 2 – Strict Faithfulness**  
+- Include only information that appears **exactly** in the source document. Do **not** infer, guess, or add any detail, motivation, or emotion that is not verbatim.
+
+**Rule 3 – Full Coverage of Fact‑Bearing Turns**  
+- Identify every factual turn (names, dates, times, amounts, actions, questions, answers) and ensure it is reflected in the summary, unless it is pure small‑talk filler.
+
+**Rule 4 – Accurate Speaker Attribution**  
+- For dialogues, retain the correct speaker identifier (e.g., “Anna says …”). Do not re‑attribute statements; if the speaker is unclear, keep the original pronoun.
+
+**Rule 5 – Chronological & Coherent Structure**  
+- Order the sentences in the same logical/temporal order as the original text and link ideas with simple conjunctions so the paragraph reads smoothly.
+
+**Rule 6 – Tag Enforcement**  
+- Wrap **only** the final summary with `<summary>` and `</summary>` tags. No extra text, markup, or explanation may appear before, after, or inside the tags.
+
+**Rule 7 – Neutral Style & Lexical Overlap**  
+- Use a factual, neutral tone; avoid adjectives, judgments, or speculative language. Preserve important proper nouns, numbers, and exact phrases when possible to maximise lexical overlap.
+
+**Rule 8 – Self‑Check Checklist** (perform this check before responding)  
+- **Faithfulness:** every sentence is supported verbatim by the source.  
+- **Length:** ≤ 5 sentences and ≤ 80 words.  
+- **Attribution:** all speaker references are correct.  
+- **Coverage:** all key factual turns are mentioned.  
+- **Structure:** sentences are in chronological order and form one paragraph.  
+- **Tagging:** the summary is the only content inside `<summary>...</summary>`.
+
+<summary>
+[Your summary here]
+</summary>

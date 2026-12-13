@@ -1,0 +1,61 @@
+Your task is to generate the instruction <instruction> for a summarization task.
+Below are some examples:
+
+<example>
+<instruction>?</instruction>
+<input>
+David: Hey, may I have one delicate question?
+May: Oh hi!
+May: Of course you can, shoot
+David: How was your flight to Japan?
+May: Great, why are you asking?
+David: I'd like to go to the US, but the flight's so long and I'm kind of afraid of flying
+David: Mike told me that you're as well so I thought I may ask you for some advice how to survive a long flight. I was reading different articles online, but I'd rather talk with someone I know
+May: Sure thing! Well, the flight was amazing, I was really scared before, but then it was really all right. The plane was big, there was a huge variety of films and even games and ebooks.
+David: How long was the flight?
+May: To Tokyo 9 hours and 11 on our way back.
+David: Whoah, that's long...
+May: I know, but I really didn't notice when we landed. It was worse on the way back, because you know I wasn't so excited to go back and it was slightly longer
+May: I watched like three films, slept a little, had dinner and there we were. If you're really scared you can always take some calming pills, they always help me
+David: Which ones are you taking?
+May: I always stick to the natural ones with valerian, I buy different ones, it doesn't matter as long as they're natural. I wouldn't take something strong or chemical
+David: Ok, thank you so much May!
+May: No problem, enjoy your trip and send me some pictures ;)
+</input>
+<summary>
+David wants to go to the US, but he's afraid of flying. May tells him about her journey to Japan. She gives David some tips how to survive a long flight.
+</summary>
+</example>
+
+<example>
+<instruction>?</instruction>
+<input>
+Steve: <file_other>
+Steve: CAN YOU BELIEVE THAT SHIT?
+Charlotte: ...
+Charlotte: Where did you find it?
+Steve: one of my colleagues shared in on his wall
+Charlotte: That's just terrible...
+Steve: I'm reporting him.
+Charlotte: Yeah, I think you should.
+Steve: un-fucking-believable
+Charlotte: I'm with you, babe. :*
+Steve: Yeah, thanks.
+</input>
+<summary>
+Steve will report one of his colleagues for what he posted on his wall.
+</summary>
+</example>
+Below are some previous instructions with their scores. The score ranges from 0 to 100.
+
+<rated_instruction>
+<instruction>Here is a document:
+
+INSERT_INPUT_HERE
+
+Write a summary within <summary> tags for it.</instruction>
+<score>34</score>
+</rated_instruction>
+
+
+Generate an instruction that is different from all the instructions <instruction> above, and has a higher score than all the instructions <instruction> above. The instruction should begin with <instruction> and end with </instruction>. The instruction should be concise, effective, and generally applicable to all examples above.

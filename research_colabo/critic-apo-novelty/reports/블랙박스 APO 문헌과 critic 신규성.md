@@ -1,0 +1,144 @@
+# CriSPO가 이미 선점한 critic 기반 APO 설계
+
+함지율의 POC 루프는 평가 → 별도 critic의 근본 원인·행동 정책 → K개 후보 생성과 선택 → 반복으로 구성된다. 이 구성요소는 하나도 빠짐없이 2023–2026년 선행 연구에 이미 있다. 가장 가까운 선례는 AAAI 2025의 **CriSPO**다. CriSPO는 별도의 critique-suggestion 호출, OPRO를 개량한 optimizer, SAMSum·MeetingBank·ACI-Bench 같은 대화·회의 요약, OPRO 대비 ablation과 인간 평가를 모두 갖췄다 ([CriSPO](https://arxiv.org/abs/2410.02748)). 따라서 "critic이 OPRO를 이긴다"나 "더 질 좋은 gradient" 같은 주장은 방법론 신규성으로 인정받기 어렵다. OPRO는 오류 사례를 효과적으로 쓰지 못한다고 스스로 밝힌 score-only 기준선이다 ([OPRO](https://arxiv.org/html/2309.03409v3)). critic 계열이 OPRO를 이긴다는 결과도 CriSPO·MARS·ERM이 이미 보고했다. 게다가 Ma et al.의 가짜 오류 실험과 Melcer et al.의 one-step 비교는 진단 단계가 실제 오류에 근거한 "gradient"라는 전제 자체를 흔든다 ([Ma et al.](https://arxiv.org/abs/2402.02101); [Melcer et al.](https://arxiv.org/abs/2512.13598)). 남는 차별점은 설정 수준의 네 가지다. gold 참조 없이 단일 LLM judge의 5개 rubric으로 최적화한다는 점, 보안·가드레일 텍스트를 보존한다는 점, 한국어 통화 요약 4개 과제를 다룬다는 점, rubric 교체로 지연시간을 낮춘 사례가 있다는 점이다. 그러나 최적화 신호·정지 기준·보고 지표가 모두 같은 judge이므로, 현재 증거(OPRO 단일 baseline, 사내 데이터 5회 곡선)로는 judge 과적합과 실제 개선을 구분할 수 없다. 출판 가능성은 "새 방법"이라는 틀을 버리고 둘 중 하나로 재구성할 때 생긴다. 하나는 동일 예산에서 진단 분리와 행동 정책의 효과를 검증하는 통제 실험이고, 다른 하나는 독립 평가를 갖춘 산업 적용 보고다. GSM8K 재현은 rubric judge·요약·가드레일이라는 차별점을 하나도 시험하지 않는다. 그래서 CriSPO와 직접 비교할 수 있는 공개 대화 요약 데이터(SAMSum, MeetingBank)를 먼저 써야 한다.
+
+## OPRO는 오류를 보지 않는 기준선이어서 이를 이겨도 새 결과가 아니다
+
+블랙박스 APO의 탐색 계보는 APE에서 시작한다. APE는 입출력 예시로부터 LLM이 약 50개의 지시문을 제안하게 하고, 실행 정확도나 정답 log-probability 같은 **스칼라 점수만으로** 그중 하나를 고른다. 오류 사례에 대한 피드백은 쓰지 않는다 ([APE](https://ar5iv.labs.arxiv.org/html/2211.01910)). OPRO(ICLR 2024, arXiv comment 기준)는 과거 지시문과 훈련 정확도를 오름차순으로 정렬한 상위 20쌍과 과제 예시 3개를 meta-prompt에 넣는다. 그 뒤 **스텝마다 temperature 1.0으로 8개 후보를 생성**하며, 기본 200스텝을 돈다. GSM8K에서는 훈련 데이터의 약 3.5%(약 260개)로 최적화하고 1,319개 test로 평가했다 ([OPRO](https://arxiv.org/html/2309.03409v3)). 다시 말해 "K개 후보를 생성하고 고른다"는 절차는 OPRO 자체에 있다. OPRO는 temperature와 스텝당 샘플 수를 탐색·활용(exploration/exploitation) 문제로 명시적으로 다뤘다. 따라서 이 절차는 OPRO 대비 차별점이 될 수 없다.
+
+**사실 정정이 필요하다. OPRO는 모델 가중치 최적화를 주장하지 않았다.** OPRO의 최적화 시연은 세 가지다. 50개 합성 점에 대한 1차원 선형회귀의 기울기 w와 절편 b라는 **스칼라 두 개**, 소규모 TSP, 그리고 GSM8K·BBH의 지시문 최적화다. 논문은 이를 "추가 훈련 없이 프롬프팅만으로 하는 최적화"로 규정한다. 또 gradient 기반 방법이나 전용 solver를 이기려는 설계가 아니라고 밝혔다 ([OPRO](https://arxiv.org/html/2309.03409v3)). 논의 중 "OPRO는 가중치까지 최적화한다"는 설명이 나온다면, 선형회귀 계수를 신경망 가중치로 오해한 것이다.
+
+같은 논문은 OPRO의 약점도 스스로 적었다. 최적화기가 **"오류 사례를 효과적으로 사용하지 못하고"**, 훈련 정확도가 test보다 **5–20점 높게** 나오는 일이 잦으며, 초기화에 민감하다 ([OPRO](https://arxiv.org/html/2309.03409v3)). ProTeGi, PromptAgent, PE2, TextGrad, CriSPO로 이어지는 critic 계열은 바로 이 빈틈을 겨냥해 만들어졌다. 그래서 "오류 분석을 더하면 OPRO보다 낫다"는 결과는 이미 알려진 결과를 재확인할 뿐이다. 실제로 CriSPO는 요약 과제 평균 ROUGE-1에서 OPRO를 Claude Instant 기준 **40.4 → 44.7**, Claude 3 Sonnet 기준 42.2 → 46.8, Mistral 7B 기준 38.4 → 41.4로 앞섰다 ([CriSPO](https://arxiv.org/abs/2410.02748)). MARS(AAAI-26)는 일반 과제 평균에서 **85.11 대 OPRO 79.07**을 보고했다 ([MARS](https://arxiv.org/html/2503.16874v2)). ERM(ACL 2025)은 LIAR F1에서 68.6 대 47.9를 보고했다 ([ERM](https://arxiv.org/abs/2411.07446)).
+
+그렇다고 OPRO가 무력한 기준선인 것도 아니다. 제3자 구현 비교에서는 결과가 엇갈린다. SPO 논문의 표에서는 평균 정확도가 OPRO 66.6으로 PromptAgent 65.0, TextGrad 63.9보다 높았다 ([SPO](https://arxiv.org/abs/2502.06855)). ERM의 표에서도 BBH-navigate, WSC, ArSarcasm에서는 OPRO가 ProTeGi를 이겼다 ([ERM](https://arxiv.org/abs/2411.07446)). Ma et al.은 반성(reflection)이 없는 재샘플링 방법인 Iterative-APE가 반성 기반 방법과 비슷하고 대체로 OPRO보다 낫다고 보고했다 ([Ma et al.](https://arxiv.org/html/2402.02101)). 반대로 작은 공개 모델에서는 OPRO 자체가 무너진다. Findings of ACL 2024의 "Revisiting OPRO"에 따르면 GSM8K에서 Mistral 7B 기반 OPRO는 **32.13%로 few-shot CoT 38.13%보다 낮았다**. Gemini-Pro에서만 76.92% 대 71.29%로 이득이 있었다 ([Revisiting OPRO](https://aclanthology.org/2024.findings-acl.100.pdf)). 필자의 추론으로는 이렇다. 로컬 오픈웨이트 모델로 재현할 때 critic 방법이 OPRO를 이긴다는 결과는, OPRO가 CoT보다도 약한 체제에서는 정보량이 거의 없다.
+
+## 비교표: 제안의 모든 구조 요소에 동료심사 선례가 있다
+
+아래 표는 노트에서 근거가 확인된 방법만 모았다. "발표처" 열은 공식 페이지를 확인한 경우 "검증", 저자의 arXiv comment에만 근거한 경우 "저자 표기", 확인하지 못한 경우 "미검증"으로 표시했다. CAPO라는 이름은 서로 다른 두 연구가 함께 쓴다. 표의 CAPO는 가드레일과 관련된 **Constraint-Aware Prompt Optimization**(arXiv 2608.16068)이다. 비용 인식 진화 방법인 AutoML 2025의 CAPO(PMLR v293)와는 다른 연구다 ([Constraint-Aware CAPO](https://arxiv.org/abs/2608.16068); [AutoML CAPO](https://proceedings.mlr.press/v293/zehle25a.html)).
+
+| 방법 | 발표처·상태 | 별도 critic 호출 | 진단 vs 처방 | 피드백 출처 | 후보 생성·선택 | 가드레일·제약 | 과제 | OPRO 대비 근거 |
+|---|---|---|---|---|---|---|---|---|
+| **함지율 POC** | 사내 POC, 미발표 | 예 (RCA meta-prompt) | 근본 원인(진단) + 행동 정책(처방) | 단일 LLM judge의 점수 + 정성 5개 지표. 참조 없음 | K개 생성 후 1개 선택(선택 기준 확인 필요), 약 10회, 95점 이상이면 정지 | 보안·가드레일 텍스트를 입력으로 주고 보존 지시. 행동 보존은 측정 여부 미확인 | 한국어 통화 요약 4종(생성·추출·추천) | OPRO가 유일한 baseline. 5회 평균·분산 곡선이 상승. 독립 평가 없음 |
+| OPRO ([link](https://arxiv.org/abs/2309.03409)) | ICLR 2024 (저자 표기) | 없음 | 없음 | gold 기반 점수 trajectory | 스텝당 8개, temp 1.0, 상위 20 trajectory | 없음 | GSM8K, BBH, 선형회귀, TSP | 기준점. 오류 활용 불가를 자인 |
+| APE ([link](https://arxiv.org/abs/2211.01910)) | ICLR 2023 (미검증) | 없음 | 없음 | 실행 정확도·log-prob | 약 50개 후보, top-k% 필터 | 없음 | Instruction Induction 24, BBII 21, TruthfulQA | OPRO 이전 연구 |
+| ProTeGi ([link](https://arxiv.org/abs/2305.03495)) | EMNLP 2023 (arXiv comment 기준) | 예 (∇ gradient → δ edit) | 진단만 ("잘못된 이유") | gold label (F1). 답은 레이블로 잘라 채점, 출력 형식 칸은 고정 | beam 4 + UCB 등 bandit (공식 코드 기본값은 균등 평가 bf) | 없음 | 분류 4종 | OPRO와 동시기라 비교 없음. 제3자 표에서는 과제별 우열 혼재 |
+| PE2 ([link](https://arxiv.org/abs/2311.05661)) | Findings ACL 2024 (검증) | 아니오 (한 meta-prompt 안의 2단계) | 처방 ("suggestions on prompt editing") | gold label | 복수 제안, top-k + back-tracking | 없음 | MultiArith, GSM8K, II, BBH, 프로덕션 분류 | 예산 문제로 직접 비교 못함 (저자 명시) |
+| PromptAgent ([link](https://arxiv.org/abs/2310.16427)) | ICLR 2024 (미검증) | 예 (오류 피드백 → 상태 전이) | 진단 + "개선할 측면" | gold label | MCTS 12회 | 없음 | BBH 6, 의료 QA·NER, 분류 | OPRO baseline 없음 |
+| TextGrad ([link](https://arxiv.org/abs/2406.07496)) | Nature 2025 (서지 기록으로 검증) | 예 (loss → ∇LLM → TGD.step). 프롬프트 최적화 실험의 loss는 정답 여부(0/1)만 내고, 출력 비판과 처방은 모두 역전파 호출이 씀 (2026-10-20 코드 확인) | 처방 ("Explain how to improve") | 문자열 일치 또는 LLM의 0/1 판정 (gold 기반) | 단일 갱신, 검증 정확도가 떨어지면 되돌림 (논문 서술은 "오르면 수락") | constrained 변형 | Object Counting, Word Sorting, GSM8K | OPRO baseline 없음. SPO 표에서는 OPRO보다 낮음 |
+| PromptWizard ([link](https://aclanthology.org/2025.findings-acl.1025/)) | Findings of ACL 2025 (Anthology 확인) | 예 (Critique → Synthesize) | 처방 ("how to improve the prompt instruction", 2026-10-20 원문 확인) | F1 또는 LLM evaluator | mutate → score → best | 없음 | 45개 과제 (BBII, BBH, GSM8K 등) | OPRO가 주 표 baseline 아님 |
+| **CriSPO** ([link](https://arxiv.org/abs/2410.02748)) | AAAI 2025 (검증) | 예 (LLM_crit → receptive optimizer) | 처방, 측면별 "specific edits" | gold 참조 (ROUGE) | 반복당 후보 3개(k=3), 최대 100스텝, 5스텝마다 dev 평가로 최종 선택 (2026-10-20 원문 확인) | AST: 본 프롬프트 고정, suffix만 최적화 | 요약 4종 (SAMSum, MeetingBank, ACI-Bench, CNN/DM) + QA 5종 | SAMSum 44.4 대 OPRO 38.1. 인간 평가 0.63 대 0.59 |
+| ERM ([link](https://aclanthology.org/2025.acl-long.37/)) | ACL 2025 (검증) | 예 (reflection → feedback별 refine) | 템플릿은 실패 이유만 요구(본문은 수정 제안이라 설명) + exemplar + feedback memory | gold label | 스텝당 후보 8개 → 검증 최고 1개 | 없음 | 분류 4, WebNLG, GSM8K, WSC | 7개 과제 모두 OPRO보다 우위 |
+| GEPA ([link](https://arxiv.org/abs/2507.19457)) | ICLR 2026 Oral (arXiv comment 기준) | 아니오 (한 reflection 호출) | 귀인 후 재작성 (암묵적) | 점수 + 텍스트 피드백 µf ("failed rubrics" 가능) | reflective mutation, Pareto 선택 (merge는 다중 모듈 프로그램용 선택 옵션) | 원본에는 없음 (gepa-guard가 확장) | HotpotQA, IFBench, HoVer, PUPA, AIME | MIPROv2 대비 10% 이상, GRPO 대비 평균 6% (논문이 단위를 %로만 표기) |
+| MetaSPO ([link](https://arxiv.org/abs/2505.09666)) | NeurIPS 2025 (검증) | 예 (실패 분석 호출 → 생성) | user prompt 분석은 결함 + 개선 제안, system prompt 분석은 주로 실패 이유 (개선 논의 허용; 2026-10-20 원문·코드 확인) | gold | system prompt 후보 9개 중 최선, 현재 것보다 평균이 높을 때만 교체 | 없음 | 5개 도메인 34개 과제 (Safety 포함) | OPRO는 관련 연구에만 언급 |
+| P3 ([link](https://arxiv.org/abs/2507.15675)) | Findings ACL 2025 (저자 표기) | 미확인 (abstract만 읽음) | 미확인 | 미확인 | system + user 공동 최적화, 온라인 질의별 최적화 | 없음 | Arena-Hard, AlpacaEval, GSM8K, GPQA | 미확인 |
+| MARS ([link](https://ojs.aaai.org/index.php/AAAI/article/view/38668)) | AAAI-26 (검증) | Critic 있음. 단 출력이 아니라 Teacher의 질문을 비평 | Socratic 질문 + 제안 | 정확도 reward. 단 test 세트(BBH 과제당 249문항)에서 계산해 정지 판단에도 씀 | 반복마다 하위 목표 전부를 거쳐 Student가 작성, 최대 10회 | 없음 | BBH, MMLU, C-Eval, GSM8K, LSAT-AR | 85.11 대 79.07 (test가 정지 판단에 쓰여 낙관적일 수 있음) |
+| MA-SAPO ([link](https://arxiv.org/abs/2510.16635)) | preprint (심사 중) | 예 (Diagnostician → Action Synthesizer → Refiner) | 처방 "edit directives" | HelpSteer rubric 5개 속성 점수 | 저장된 자산 검색 (질의별) | 없음 | HelpSteer1/2 개방형 응답 | OPRO 없음 (MARS 등과 비교) |
+| SAPO ([link](https://www.alphaxiv.org/abs/sapo)) | alphaXiv 2026-05, arXiv ID 없음 | 예 (Critic Agent가 가중치 조정과 생성 지시) | 처방 (생성기 지시) | LLM judge 성능 점수 + HarmBench 보안 점수 | 반복당 3개, 최대 5회 | 보안 임계값 제약 하 최대화 | 정확도형 과제 | InstructZero 대비 93.0 대 90.4. 호출 9,366 대 1,398 |
+| CAPO, constraint-aware ([link](https://arxiv.org/abs/2608.16068)) | 2026 preprint | 예 (critic 요약 → rewriter) | 실패와 제약 위반을 제약별로 요약 | 과제 지표 + 제약 | pool 기반 재작성, primal-dual 가중 | 길이·안전·프라이버시·형식 제약 | 에이전트 벤치마크 | 수치 미확인 (abstract) |
+| C-Evolve ([link](https://arxiv.org/abs/2509.23331)) | ICLR 2026 poster (검증) | 없음 (진화 알고리즘) | 없음 | 그룹 투표 점수 | island EA, 그룹 다수결 | 없음 | HotpotQA, IFBench, MATH | GEPA 대비 +4.95 / +2.73 (Qwen3-8B) |
+| MIPROv2 ([link](https://arxiv.org/abs/2406.11695)) | MIPRO는 EMNLP 2024 (저자 표기). v2는 DSPy 구현 | 없음 | 없음 (요약에 기반한 제안) | metric | TPE Bayesian (지시문 + demo) | 없음 | 다단계 프로그램 7종 | Module-level OPRO를 포함해 7개 중 5개에서 최고 |
+| SPO ([link](https://arxiv.org/abs/2502.06855)) | preprint | 아니오 (한 호출: analyse → modification → prompt) | 처방 | 참조 없는 pairwise LLM judge | pairwise 비교 | 없음 | 복수 벤치마크 | 평균 66.9 대 OPRO 66.6, 비용 $0.15 대 $4.51 |
+
+표를 가로로 읽으면 POC 행의 칸마다 같은 값을 가진 선행 방법이 적어도 하나 있다. **별도 critic 호출**은 ProTeGi, PromptAgent, TextGrad, PromptWizard, ERM, CriSPO, MA-SAPO, SAPO, CAPO가 이미 쓴다. **진단 + 처방형 편집 방향**은 PE2의 "suggestions on prompt editing", TextGrad의 "Explain how to improve", ERM의 "suggestions on modification", CriSPO의 "specific edits on the task prompt"가 해당한다. 가장 비슷한 것은 MA-SAPO의 "Diagnostician → Action Synthesizer → actionable edit directives"다 ([MA-SAPO](https://arxiv.org/abs/2510.16635)). CriSPO는 자신이 ProTeGi와 달리 "edit suggestion 모듈을 새 프롬프트 생성 과정과 분리했다"고 명시한다. 즉 POC가 내세우는 "critic 분리"는 2024년 논문이 이미 자기 기여로 주장한 내용이다 ([CriSPO](https://arxiv.org/abs/2410.02748)). SAPO는 평가 에이전트, 생성 지시를 쓰는 Critic Agent, 보안 제약, 반복당 3개 후보를 갖춰 구조적으로 POC와 거의 같다. 다만 동료심사 여부와 arXiv ID는 확인되지 않았다 ([SAPO](https://www.alphaxiv.org/abs/sapo)). MetaSPO의 루프(실패 분석 → system prompt 후보 9개 → 현재보다 나으면 최선으로 교체)도 POC의 RCA → K 후보 → 선택과 기계적으로 거의 같다 ([MetaSPO](https://arxiv.org/html/2505.09666v2)).
+
+반대 방향의 설계도 강하다. GEPA는 진단과 재작성을 **한 번의 reflection 호출**로 합치고도 MIPROv2를 10% 이상 앞섰다(논문 표기 단위). 선택 규칙 ablation에서는 Pareto 선택이 집계 +12.44, TextGrad식 최선 후보 선택이 +6.05, APO식 beam이 +5.11이었다 ([GEPA](https://arxiv.org/abs/2507.19457)). 필자의 추론으로는 POC의 "K개 중 1개 선택, 약 10회 반복"이 greedy best-of-K 언덕 오르기다. GEPA ablation에 따르면 이 방식은 알려진 설계 축에서 약한 쪽에 놓인다. 결국 "critic을 별도 호출로 분리해야 한다"는 명제는 문헌에서 결론이 나지 않았다. 이 점이 신규성의 근거가 아니라 오히려 아래에서 말할 **검증 가능한 연구 질문**의 근거가 된다.
+
+## 구성요소별로 보면 남는 공백은 방법이 아니라 설정에 있다
+
+두 번째 표는 POC를 구성요소로 나눠 가장 가까운 선행 연구와 신규성 판정을 붙였다. 판정은 노트 범위 안에서 한 필자의 판단이다. "미확인 공백"은 제한된 검색에서 선례를 찾지 못했다는 뜻일 뿐, 선례가 없다는 증명이 아니다.
+
+| POC 구성요소 | 가장 가까운 선행 연구 | 판정 |
+|---|---|---|
+| critic 분리 (평가 → 별도 진단 호출) | ProTeGi의 ∇/δ, CriSPO의 LLM_crit 분리, PromptWizard의 Critique/Synthesize, PACE, Evoke, Reflexion의 Evaluator/Self-Reflection/Actor | **기존 있음** |
+| 근본 원인 + 행동 정책 | MA-SAPO의 edit directives, CriSPO의 suggestions, TextGrad, ERM, PE2. "root cause"라는 용어는 STRACE가 사용 | **기존 있음**. "action policy"라는 명칭만 미발견 |
+| K 후보 생성 후 1개 선택 | OPRO 스텝당 8개, APE 약 50개, ProTeGi beam + bandit, MetaSPO 9개, GEPA Pareto | **기존 있음**. greedy 선택은 GEPA ablation상 약한 설계 |
+| LLM judge rubric 목표 (참조 없음) | SPO·PDO의 참조 없는 judge, MA-SAPO의 HelpSteer rubric, GEPA의 "failed rubrics" 피드백, PromptWizard의 LLM evaluator, Arize·OpenAI 제품 | **부분적 차별**. 요약 APO를 rubric judge로 최적화하고 인간 라벨로 감사한 동료심사 연구는 미발견 |
+| 95점 도달 시 정지 | Ramnath 설문의 가변 반복 깊이 (PromptAgent reward threshold, GRIPS patience) | **기존 있음**. judge에 묶인 임계값이라 위험 요인 |
+| EvalOps 3사 3라운드 교차 평가 | PoLL(이질 모델 패널), PRD(peer rank·discussion), ChatEval(토론) | 평가 패턴은 **기존 있음**. 이를 APO 보상으로 비교한 연구는 미확인 공백. 단 **POC에서 쓰지 않았으므로 주장 불가** |
+| 가드레일 텍스트 보존 | CriSPO-AST(본문 고정 + suffix), Survival of the Safest, SAPO, Constraint-Aware CAPO, gepa-guard | **부분적 차별**. 텍스트 고정만으로는 기여가 아니고, 행동 보존을 측정해야 차별 |
+| 지연시간을 위한 rubric 교체 | PREMISE(출력 길이), CRAFT·MO-CAPO(다목적), CriSPO에서 자연 발생한 간결화 | **부분적 차별 / 미확인 공백**. LLM judge의 compactness rubric을 직접 최적화한 연구는 미발견. 단일 목적 스칼라화라는 한계가 있음 |
+| 한국어 통화 요약 4과제 산업 설정 | 한국어 APO 연구 미발견. 산업 루프는 OpenAI, Vertex, Arize, Promptim | **미확인 공백** (적용 기여). 데이터가 비공개라 재현성은 약함 |
+| "critic이 OPRO를 이긴다" | CriSPO, MARS, ERM | **기존 있음** |
+| "더 질 좋은 gradient" | Ma et al., Melcer et al.의 반대 증거 | **반증 증거 존재, 미입증** |
+| 동일 비용에서 분리 critic 대 융합 reflect-rewrite 비교 | 요약 + rubric judge 조건의 직접 ablation은 미발견. Melcer는 QA/추론, CriSPO는 critique 제거만 비교 | **미확인 공백** (가장 유망한 연구 질문) |
+
+LLM judge rubric 목표는 POC가 CriSPO와 가장 분명하게 갈리는 지점이다. CriSPO의 critic은 생성물을 **gold 참조와 비교**한다. 참조 없는 rubric judge를 쓰지 않는다 ([CriSPO](https://arxiv.org/abs/2410.02748)). 참조 없는 judge로 APO를 하는 연구는 있다. SPO와 PDO는 pairwise LLM judge를 쓰고 ([SPO](https://arxiv.org/abs/2502.06855); [PDO](https://arxiv.org/abs/2510.13907)), MA-SAPO는 HelpSteer의 5개 속성 점수를 쓴다 ([MA-SAPO](https://arxiv.org/abs/2510.16635)). 그러나 요약 과제를 rubric judge로 최적화하고 그 결과를 인간 라벨로 감사한 동료심사 연구는 이번 조사에서 나오지 않았다. 흥미롭게도 CriSPO의 ablation에서 **미리 정한 측면**(verbosity, comprehensiveness, precision, style)을 쓴 버전은 ROUGE-1 44.5로, 자유 측면 44.4와 차이가 없었다 ([CriSPO](https://arxiv.org/abs/2410.02748)). 필자의 추론으로는 POC가 고정된 5개 지표를 쓴다는 사실만으로는 CriSPO 대비 이점이나 약점을 주장할 근거가 없다.
+
+가드레일 보존은 **텍스트 보존**과 **행동 보존**을 구분해야 기여가 된다. NeurIPS 2026 demo인 gepa-guard의 결과가 그 이유다. 가드 없이 GEPA로 최적화한 세 seed는 모두 집계 정확도가 올랐다. 그런데도 59개 보호 검사 중 **3–17개(5–29%)를 조용히 잃었다**. 가드를 붙이자 제안의 49–58%가 거부됐고, 세 seed 중 둘은 seed 프롬프트를 그대로 돌려줬다 ([gepa-guard](https://neurips.cc/virtual/2026/177628)). POC처럼 가드레일 문자열을 meta-prompt에 넣어 "보존하라"고 지시하는 것은 CriSPO-AST의 "본문 고정, suffix만 최적화"와 같은 계열이다 ([CriSPO](https://arxiv.org/html/2410.02748v3)). 보안 행동이 실제로 유지되는지는 별도 검사 집합으로 측정해야 한다. 산업 맥락에서 이 측정은 POC가 내놓을 수 있는 가장 실용적인 기여 후보다.
+
+지연시간 사례(AICC, AI 컨택센터)는 품질 rubric을 지연·간결성 규칙 약 10개로 **바꿔 끼운** 단일 목적 최적화다. 다목적 APO 연구는 이런 스칼라화가 trade-off 곡선의 좁은 영역만 덮는다고 주장한다. CRAFT는 정확도만, 비용만, 가중합 baseline이 각각 Pareto front의 좁은 구간에 머문다고 보고했다 ([CRAFT](https://arxiv.org/abs/2606.04661)). MO-CAPO는 기존 연구가 "추론 비용이나 지연시간을 무시하고 성능에만 집중"했다고 지적한다 ([MO-CAPO](https://arxiv.org/pdf/2605.18869)). 대부분의 다목적 연구는 비용을 **프롬프트** 토큰 길이로 정의한다. 출력 길이를 다룬 사례는 추론 trace 길이를 최적화한 PREMISE 정도다 ([PREMISE](https://arxiv.org/pdf/2506.10716)). 그래서 출력 간결성 rubric으로 실제 지연을 줄이고 품질 손실을 Pareto 곡선으로 보이는 작업은 작은 경험적 기여가 될 수 있다. 단, 지연 rubric으로 최적화된 프롬프트를 품질 rubric과 독립 지표로 다시 평가해야 한다. 그러지 않으면 "짧아졌다"와 "같은 품질로 빨라졌다"를 구분할 수 없다.
+
+EvalOps의 3사 교차 평가는 각 단계가 모두 공개된 평가 패턴이다. 독립 다벤더 채점은 PoLL ([PoLL](https://arxiv.org/abs/2404.18796)), 교차 검토와 토론은 PRD ([PRD](https://arxiv.org/abs/2307.02762))와 ChatEval ([ChatEval](https://arxiv.org/abs/2308.07201))이 이미 했다. 더 중요한 사실은 **POC가 judge 하나로 1라운드만 돌렸다**는 점이다. EvalOps의 견고성은 POC 결과에 옮겨 붙지 않는다. 한국어 통화 요약 APO는 이번 조사의 한국어 검색 두 번에서 학술·산업 사례가 나오지 않았다. KCI·KIISE는 직접 검색하지 않았으므로 부재가 확정된 것은 아니다. 산업 쪽을 보면 OpenAI prompt optimizer는 grader 점수와 `output_feedback` 텍스트 비평을 받아 프롬프트를 다시 쓴다. 다만 이 기능을 품은 Evals는 **2026년 10월 31일 읽기 전용, 11월 30일 종료** 예정이다 ([OpenAI docs](https://developers.openai.com/api/docs/guides/prompt-optimizer)). Arize도 judge의 설명을 optimizer 입력으로 쓰는 루프를 제품화했다 ([Arize](https://www.arize.com/docs/ax/improve/optimize-a-prompt)). 필자의 추론으로는 "평가 → 피드백 → LLM 재작성 → 반복" 루프는 이미 제품의 기본형이다. 제품과 POC가 다른 점은 별도 RCA 단계가 있느냐 정도다.
+
+## 반증 증거는 '더 질 좋은 gradient' 주장의 전제를 직접 겨냥한다
+
+### 진단이 실제 오류에 묶여 있다는 보장이 없다
+
+Ma et al.은 LLM optimizer가 반성 단계에서 **"오류의 진짜 원인을 식별하는 데 어려움을 겪고"**, 오류를 실제로 반성하기보다 자신의 사전 지식에 끌린다고 보고했다. 예측을 무작위로 뒤집은 **가짜 오류**로 반성시켜도 navigate, question_selection, snarks에서 실제 오류와 **비슷한 성능**이 나왔다. 단계 2부터는 새 피드백의 50% 이상이 이전 피드백을 반복했다 ([Ma et al.](https://arxiv.org/abs/2402.02101)). POC의 RCA critic이 "근본 원인"을 찾는다고 말하려면 이 결과를 넘어서야 한다. 가짜 오류나 뒤섞은 판정 결과를 넣었을 때 성능이 떨어진다는 것을 보여야 한다.
+
+Melcer et al.(2025년 12월, 미심사 preprint)은 평가 → gradient → 갱신의 세 호출 구조를 평가 결과로 바로 새 프롬프트를 쓰는 one-step 변형과 비교했다. 세 호출 구조는 **일관되게 더 낫지 않았다**. 유의한 차이는 Web of Lies의 naive 설정 하나(p=0.0037)뿐이었다. 또 **틀린 평가 함수가 대개 성능을 해치지 않았다** ([Melcer et al.](https://arxiv.org/abs/2512.13598)). 저자들의 결론은 "gradient 기반 시스템이라면 성능을 무너뜨릴 ablation이 거의 영향을 주지 않는다"는 것이다. 다만 이 연구는 Claude 3.7 Sonnet, GPQA Diamond와 BBEH 두 과제로만 이뤄졌다. validated 설정의 통계적 검정력은 0.12에 불과했다. 따라서 결론은 "분리가 무의미하다"가 아니라 **"분리의 가치는 아직 입증되지 않았다"**로 읽어야 한다.
+
+반대편 증거도 공정하게 놓아야 한다. CriSPO에서 critique-suggestion을 빼면 ROUGE-1이 44.4에서 42.8로 떨어졌고, CoT까지 빼면 OPRO 수준인 37.4로 떨어졌다 ([CriSPO](https://arxiv.org/abs/2410.02748)). PE2는 예시별 진단·제안 템플릿을 빼자 MultiArith/GSM8K dev 성능이 92.0/68.0에서 87.0/61.0으로 내려갔다 ([PE2](https://arxiv.org/abs/2311.05661)). PromptWizard는 Critique·Synthesize를 빼면 GSM8K/Ethos에서 95.4/89.4가 90.9/86.9로 떨어졌다 ([PromptWizard](https://arxiv.org/abs/2405.18369)). GEPA 팀의 optimize_anything은 세 도메인에서 "행동 가능한 부가 정보"가 점수만 주는 피드백보다 수렴 속도와 최종 점수 모두에서 낫다고 보고했다 ([optimize_anything](https://arxiv.org/abs/2605.19633)). 그러나 이 ablation들은 critique를 **통째로 제거**한 비교다. 같은 정보를 한 호출에 넣는 융합 설계, 또는 같은 토큰 예산과 비교한 것이 아니다. 필자의 추론으로는 critic 계열 내부 증거는 "피드백 내용이 중요하다"는 것을 지지한다. 하지만 "별도 호출이 중요하다"는 것은 지지하지 않는다.
+
+### 같은 judge로 최적화·정지·보고하면 점수 상승이 품질 상승을 뜻하지 않는다
+
+POC는 단일 LLM judge 점수로 후보를 고르고, 95점에서 멈추고, 그 점수를 성과로 보고한다. 이 구성은 judge 착취(reward hacking) 문헌이 경고하는 바로 그 형태다. 2026년 7월 preprint "More Convincing, Not More Correct"는 judge가 보지 못하는 exact-match 검사인 hidden anchor로 감사했다. self-play가 judge 통과율을 **0.72에서 0.94로 올리는 동안 실제 정확도는 0.20에 머물렀다**. 서로 다른 세 계열의 judge로 엄격한 앙상블을 짜도 착취된 오류의 **55%를 여전히 통과**시켰다. 이 효과는 훈련 없는 best-of-N 선택에서도 나타났다. 반면 judge가 후보를 보기 전에 스스로 문제를 먼저 풀게 하자 false positive가 0.719에서 0.012로 줄었다 ([Zhou 2026](https://arxiv.org/abs/2607.05904)). 이 연구는 미심사이고 abstract 수준에서만 확인했다. 그래도 "K개를 생성해 judge로 최선을 고른다"는 POC 절차는 구조적으로 best-of-N 선택과 같다. 에이전트 시스템의 reward hacking 설문도 위치·장황성·자기 선호 같은 judge 편향이 최적화 루프 안에서 학습 신호가 된다고 지적한다. 그리고 평가자를 교체해 평가자 특화 착취를 시험하라고 권한다 ([Springer 2026](https://link.springer.com/article/10.1007/s44163-026-01980-z)). 필자의 추론으로는 EvalOps 패널을 도입해도 이 문제가 해소되지 않는다. 위 결과대로라면 앙상블도 상당 부분 뚫린다.
+
+### 다섯 기준을 한 critic이 함께 진단하면 초점이 흐려진다
+
+"When Gradients Collide"(2026 preprint)는 TextGrad를 다중 기준으로 확장했다. 그 결과 gradient LLM이 여러 기준에 대한 피드백을 **함께** 내야 할 때 gradient의 과제 집중도가 **9.0에서 3.7(10점 만점)로 59% 떨어졌다** ([When Gradients Collide](https://arxiv.org/abs/2605.26046)). POC의 RCA critic은 5개 정성 지표를 한 번에 진단한다. 이 연구가 초점 희석을 관찰한 바로 그 구성이다. R2PO는 critic이 대부분의 rollout이 성공하는데도 하나의 실패에 집착하는 "salience bias"를 보고했다. 한 변형에서는 이것이 CartPole 회귀의 76.6%를 설명했다. 다만 이는 프롬프트가 아니라 RL 정책 파라미터 설정의 결과다 ([R2PO](https://arxiv.org/abs/2605.08315)). TextReg는 피드백 기반 재작성이 프롬프트를 길게 만들고 좁은 표본 특화 규칙을 쌓아 일반화를 해친다고 보고했다 ([TextReg](https://arxiv.org/abs/2605.21318)). STEVE는 실패 사례만으로 최적화하면 처음에는 오르다가 여러 라운드 뒤 성능이 떨어지고, 프롬프트가 점점 장황해진다고 보고했다 ([STEVE](https://arxiv.org/html/2609.23716)). ProTeGi도 test 성능이 약 3스텝에서 정점을 찍은 뒤 과적합했다 ([ProTeGi](https://arxiv.org/abs/2305.03495)). 필자의 추론으로는 가드레일 텍스트가 매 반복 함께 전달되는 10회 루프가 이 세 위험(초점 희석, salience, 프롬프트 비대화)에 모두 노출된다.
+
+### 작은 dev 집합에서 그린 상승 곡선은 불안정하다
+
+프롬프트 순위는 작은 평가 예산에서 불안정하다. 평가 예시가 50개일 때 모델에 따라 seed 간 Spearman 상관이 **0.456–0.763**에 그쳤다 ([Prompt ranking stability](https://arxiv.org/html/2606.24381)). Claude Haiku 4.5로 72회 실행한 "Prompt Optimization Is a Coin Flip"(ICML 2026 워크숍)에서는 **49%가 zero-shot보다 낮은 점수**를 냈다. 최적화는 "활용 가능한 출력 구조"가 있을 때만 도움이 됐다 ([Coin Flip](https://arxiv.org/abs/2604.14585)). "Evolution or Illusion?"은 seed × 반복 예산에 따라 방법 순위가 바뀐다고 보고했다 ([Evolution or Illusion](https://arxiv.org/abs/2609.19799)). 필자의 추론이지만, 이 대목은 확인이 필요하다. POC의 5회 평균·분산 곡선이 각 반복의 "지금까지 최고 judge 점수"를 최적화 데이터에서 그린 것이라면, 상승 추세는 선택 규칙 때문에 **기계적으로 보장**된다. 그러면 곡선은 아무것도 입증하지 못한다.
+
+## 출판 가능한 주장은 '새 방법'이 아니라 통제된 질문과 산업 설정이다
+
+방어 가능한 주장의 첫째 후보는 **진단 분리의 효과에 대한 통제 실험**이다. 이번 조사에서는 같은 모델이 진단과 재작성을 한 호출에서 하는 경우와 두 호출로 나누는 경우를, **토큰 비용을 맞춰** 생성형 요약 + rubric judge 조건에서 비교한 연구를 찾지 못했다. Melcer et al.은 QA·추론 과제와 gold label을 썼다. CriSPO의 ablation은 critique를 optimizer에 합친 것이 아니라 아예 제거했다 ([Melcer et al.](https://arxiv.org/abs/2512.13598); [CriSPO](https://arxiv.org/abs/2410.02748)). 여기에 세 가지를 붙이면 "언제, 왜 분리가 중요한가"라는 경험적 기여가 된다. 첫째는 "When Gradients Collide"가 시사하는 **기준별 critic 대 통합 5기준 critic** 비교다. 둘째는 Ma et al.식 가짜 오류 통제다. 셋째는 진단이 맞는지 개입으로 확인하는 작업으로, 근본 원인으로 지목된 프롬프트 요소만 고쳤을 때 해당 지표가 움직이는지를 보는 것이다. 단, 이것은 필자의 추론에 따른 연구 설계 제안이다. 문헌이 이런 공백을 공식적으로 지목한 것은 아니다. Ramnath et al.의 설문(EMNLP 2025)은 자기 반성의 "잘못된 오류 식별, 사전 편향, 의미적 무효성"을 미해결 메커니즘 문제로 꼽는다. 이 점은 해당 질문의 정당화로 쓸 수 있다 ([Ramnath et al.](https://arxiv.org/html/2502.16923v1)).
+
+둘째 후보는 **산업 적용 보고**다. 성립 조건은 네 가지다. 한국어 통화 요약 4과제, 가드레일의 행동 보존, 출력 간결성과 실제 지연의 Pareto 곡선을, 독립 judge와 인간 표본으로 확인해야 한다. 필자의 추론으로는 이 경우 기여는 방법이 아니라 "강한 baseline 대비 동일 예산에서 산업 제약을 만족시킨 사례와 실패 양상"이 된다. 적합한 발표처도 메인 트랙보다 industry track이나 워크숍에 가깝다. 데이터가 비공개이므로 공개 벤치마크의 병행 결과가 사실상 필수다. 셋째로 "action policy"라는 중간 산출물을 구조화된 편집 계획으로 정의할 수 있다. 그리고 그것이 자유 형식 비평보다 낫다는 것을 동일 예산에서 보이면 좁은 방법론 기여가 가능하다. 하지만 MA-SAPO의 edit directives가 이미 가까이 있으므로 차별의 여지는 작다 ([MA-SAPO](https://arxiv.org/abs/2510.16635)).
+
+반대로 지금 형태로는 방어하기 어려운 주장이 셋 있다. "critic 기반 다중 에이전트 APO 파이프라인을 제안한다", "OPRO보다 낫다", "더 질 좋은 gradient를 만든다"는 주장이다. 앞의 둘은 CriSPO·MARS·ERM·SAPO가 선점했다. 셋째는 Ma et al.·Melcer et al.의 반대 증거를 넘을 측정이 없다.
+
+함지율과 논의할 때 확인할 질문은 다음과 같다. 이 답에 따라 위 판정의 세부가 달라진다. 첫째, K개 후보 중 하나를 고르는 기준이 무엇이고 어떤 데이터에서 고르는가. 같은 judge라면 best-of-N 착취에 노출된다. 둘째, 95점 정지와 보고 점수가 최적화에 쓴 예시와 같은 예시에서 계산되는가. 분리된 test 집합이 있는가. 셋째, OPRO는 어떤 목적 함수(같은 judge 점수인지), 몇 회 반복, 스텝당 몇 개 후보, 어떤 토큰 예산으로 돌렸는가. 원 논문 기본값은 스텝당 8개, 200스텝이다. 넷째, 반복당 task 호출, judge 호출, critic·생성기 호출과 총 토큰이 얼마인가. 다섯째, 5회 반복은 무엇을 바꾼 반복이며, 곡선은 best-so-far인가 각 반복의 채택 프롬프트인가. 여섯째, 가드레일 문자열은 바이트 단위로 고정되는가, 그리고 보안 행동을 따로 시험했는가. 일곱째, AICC의 지연은 실측 wall-clock인가, 출력 토큰 수인가, 그리고 품질 rubric으로 다시 평가했는가.
+
+## 리뷰어가 요구할 최소 실험: 동일 예산, 분리 ablation, 독립 평가
+
+이번 조사에서는 APO 논문의 OpenReview 심사 원문을 확보하지 못했다. 따라서 아래 요구사항은 2025–2026년 논문의 관행에서 끌어낸 **필자의 추론**이다. 근거가 되는 관행은 각각 출처를 달았다.
+
+| 범주 | 최소 통제·실험 | 근거가 되는 관행·반증 |
+|---|---|---|
+| 동일 예산 | task 모델 호출, optimizer·critic 호출, 총 토큰 또는 달러를 맞춘 비교. 반복 수 대신 예산 대비 품질 곡선 | GEPA의 rollout 대비 성능 곡선 ([GEPA](https://arxiv.org/html/2507.19457)). BudgetAPO는 250회 호출에서 GEPA가 86%의 실행에서 seed를 그대로 반환한다고 보고 ([BudgetAPO](https://arxiv.org/abs/2610.05671)) |
+| critic ablation | (a) critic 없이 judge의 원 피드백을 생성기에 직접 전달 (b) 진단만 대 진단 + 행동 정책 (c) 같은 정보를 한 호출에서 분석 후 재작성(PE2·SPO·GEPA식 융합) (d) 가짜·뒤섞은 판정 결과 (e) K=1 대 K, greedy 대 Pareto 선택 | Ma et al.의 pseudo-error ([Ma et al.](https://arxiv.org/html/2402.02101)), Melcer의 one-step ([Melcer](https://arxiv.org/abs/2512.13598)), GEPA 선택 ablation |
+| 더 강한 baseline | OPRO 외에 ProTeGi 또는 TextGrad, 요약 과제의 CriSPO(공식 코드 amazon-science/CriSPO), GEPA, MIPROv2, 그리고 zero-shot/수동 프롬프트, Iterative-APE 재샘플링, 무작위 exemplar 선택 | Wan et al.: 무작위 탐색 exemplar 선택이 최신 지시문 optimizer를 앞섬 ([NeurIPS 2024](https://nips.cc/virtual/2024/poster/95758)) |
+| 독립 평가 | 최적화 judge와 다른 계열의 보류 judge, 참조 기반 지표(ROUGE·BERTScore·AlignScore), 인간 평가 표본과 judge–인간 일치도, 길이 통제 | judge 착취와 앙상블 한계 ([Zhou 2026](https://arxiv.org/abs/2607.05904)). CriSPO의 인간 평가 20개 × 평가자 3명 |
+| 공개 벤치마크 | SAMSum, MeetingBank (필요시 DialogSum, ACI-Bench). 최적화·선택·test 분리 | CriSPO가 같은 데이터로 OPRO와 비교 ([CriSPO](https://arxiv.org/html/2410.02748v3)) |
+| 통계 | 3–5개 이상 seed, 분리된 test의 신뢰구간 또는 paired test, seed × 반복 예산 보고 | 순위 불안정 ([Prompt ranking stability](https://arxiv.org/html/2606.24381)). Evolution or Illusion ([link](https://arxiv.org/abs/2609.19799)) |
+| 가드레일 | 보호 검사 집합에서 seed 프롬프트 대비 회귀 수 | gepa-guard의 5–29% 조용한 손실 ([gepa-guard](https://neurips.cc/virtual/2026/177628)) |
+| 궤적 품질 | 보류 집합 기준 스텝별 개선 확률, 회귀율, 피드백 반복률, 프롬프트 길이 증가 | Ma et al.의 반복률 50% 이상. STEVE의 장황화 ([STEVE](https://arxiv.org/html/2609.23716)) |
+| 오픈웨이트 실현 가능성 | critic·생성기 크기 × solver 크기의 2×2 설계, CoT·few-shot CoT baseline, 더 강한 오픈웨이트 optimizer 1종 | Revisiting OPRO ([ACL Anthology](https://aclanthology.org/2024.findings-acl.100.pdf)), "What Makes an LLM a Good Optimizer?" ([Findings ACL 2026](https://aclanthology.org/2026.findings-acl.1252/)) |
+
+예산 통제가 맨 앞에 오는 이유는 단순하다. RCA critic과 K 후보 생성은 반복마다 OPRO보다 훨씬 많은 optimizer 쪽 호출을 쓴다. "약 10회에 수렴한다"는 반복당 비용이 다르면 효율성 주장이 되지 못한다. 필자의 추론으로는 critic ablation 중 (a)와 (c)가 핵심이다. (a)는 "judge의 정성 피드백을 그대로 넘기면 충분한가"를, (c)는 "분리 자체가 이득인가"를 가른다. (d)가 실패하면, 즉 뒤섞은 판정 결과로도 성능이 같으면 "근본 원인"이라는 이름의 근거가 사라진다.
+
+GSM8K 재현 계획에는 두 가지 주의가 필요하다. 첫째, GSM8K는 gold label이 있는 추론 과제다. 그래서 POC의 차별점인 참조 없는 rubric judge, 요약, 가드레일, 지연 rubric 교체를 **하나도 시험하지 않는다**. GSM8K 결과는 "critic 계열이 OPRO보다 낫다"는 이미 알려진 명제를 다시 보여줄 뿐이다. 둘째, 작은 오픈웨이트 모델로는 OPRO 자체가 CoT보다 약할 수 있다. Mistral 7B는 32.13% 대 38.13%였다 ([Revisiting OPRO](https://aclanthology.org/2024.findings-acl.100.pdf)). 따라서 CoT와 few-shot CoT를 baseline에 반드시 넣어야 한다. 공개 모델로도 구조화된 최적화의 이득은 보고되어 있다. GEPA는 Qwen3 8B를 task 모델로 썼고 ([GEPA](https://arxiv.org/html/2507.19457v2)), MetaSPO는 Llama 3.2 3B 응답 모델에 GPT-4o mini optimizer를 붙였다 ([MetaSPO](https://arxiv.org/html/2505.09666v2)). 그러나 PROPEL은 1–8B 모델에서도 GPT-4 같은 강한 외부 모델이 피드백원으로 여전히 도움이 된다고 보고했다 ([PROPEL](https://aclanthology.org/2025.knowledgenlp-1.25.pdf)). Findings of ACL 2026 연구는 15개 LLM의 궤적에서 약한 optimizer가 의미 표류, 간헐적 돌파, 정체를 보인다고 정리했다 ([Findings ACL 2026](https://aclanthology.org/2026.findings-acl.1252/)). 필자의 추론으로는 작은 로컬 critic으로 얻은 null 결과는 방법의 반증이 아니라 critic 용량 부족과 구분되지 않는다. 그러므로 70B급이나 gpt-oss급의 더 강한 오픈웨이트 optimizer를 한 축으로 넣어야 해석이 가능하다. 우선순위를 정하면 SAMSum·MeetingBank에서 CriSPO와 같은 조건으로 비교하는 것이 가장 정보량이 크다. 이때 ROUGE 같은 참조 지표와 rubric judge 점수를 동시에 기록하면, judge 점수 상승이 참조 품질 상승과 함께 가는지 볼 수 있다. GSM8K는 오픈웨이트 optimizer 실현 가능성을 보는 보조 실험으로 두는 편이 낫다.
+
+## 확인된 사실, 미확인 항목, 필자 추론을 구분한 검증 상태
+
+| 구분 | 항목 |
+|---|---|
+| 발표처를 공식 페이지로 확인 | PE2 Findings ACL 2024 (DOI), PromptWizard Findings ACL 2025 (Anthology, 2026-10-20 확인), ERM ACL 2025 (Anthology), CriSPO AAAI 2025 (OJS), MARS AAAI-26 (OJS), TextGrad Nature 639 (RePEc 서지 기록과 Stanford 발표. nature.com 직접 확인은 아님), Revisiting OPRO Findings ACL 2024 (Anthology), GEPA ICLR 2026 Oral (ICLR proceedings), C-Evolve ICLR 2026 poster, MetaSPO NeurIPS 2025 (poster 페이지), Wan et al. NeurIPS 2024, ChatEval ICLR 2024, PRD TMLR 2024, gepa-guard NeurIPS 2026 demo, Ramnath 설문 EMNLP 2025, "What Makes an LLM a Good Optimizer?" Findings ACL 2026, AutoML CAPO (PMLR v293) |
+| 저자 arXiv comment에만 근거 | OPRO ICLR 2024, EvoPrompt ICLR 2024, MIPRO EMNLP 2024, P3 Findings ACL 2025, SPRIG ICLR 2026, Trace/OptoPrime NeurIPS 2024, optimize_anything CAIS '26 |
+| 발표처 미검증 | APE (ICLR 2023으로 흔히 인용), ProTeGi (EMNLP 2023으로 흔히 인용), PromptAgent (ICLR 2024로 흔히 인용), Ma et al. |
+| 동료심사 없는 preprint·2026 자료 | MA-SAPO (심사 중), SAPO (alphaXiv, arXiv ID 없음), Constraint-Aware CAPO (2608.16068), Melcer et al., SPO, PDO, When Gradients Collide, R2PO, TextReg, STEVE, BudgetAPO, More Convincing Not More Correct (2607.05904), Prompt ranking stability, Evolution or Illusion, CRAFT, MO-CAPO |
+| abstract·요약 수준만 읽음 | MA-SAPO, Constraint-Aware CAPO, P3, STRACE, TextReg, R2PO (76.6%는 검색 요약 수준), When Gradients Collide, 2607.05904, MO-CAPO, PoLL, C-Evolve 수치, SAPO 페이지 |
+| 공식 코드와 대조 (2026-10-20) | OPRO, ProTeGi, TextGrad, CriSPO, PromptWizard, MetaSPO, GEPA, MARS의 공식 저장소 템플릿·루프를 논문과 대조. ERM은 공식 코드 없음. 논문과 코드가 다른 곳(ProTeGi 기본 evaluator, TextGrad 되돌리기 조건, MARS 최종 프롬프트·정지 조건, PromptWizard critique 템플릿, GEPA merge 기본값)은 비교표에 논문 기준으로 적고 차이를 병기 |
+| 확인 못한 세부 | PACE의 critique 템플릿이 편집 행동을 명시적으로 요구하는지 (PromptWizard는 2026-10-20 코드 확인: 점수에 따라 '틀린 예시 → 실패 이유' 또는 '맞힌 예시 → 개선 제안' 템플릿 중 하나 사용), MetaSPO의 실패 분석이 구조화된 행동 계획인지, P3의 내부 메커니즘, GEPA 비용 부록의 비교 범위 |
+| 필자 추론 | 구성요소별 신규성 판정, POC의 상승 곡선이 기계적일 가능성, 리뷰어 요구사항 목록, 출판 경로 판단, GSM8K보다 SAMSum·MeetingBank를 우선하라는 권고 |
+
+이 표에서 가장 중요한 경계는 판정을 떠받치는 핵심 선례의 상태다. CriSPO, PE2, ERM, MARS, TextGrad, GEPA, PromptWizard는 발표처가 확인됐다. 따라서 "critic 분리와 처방형 제안, critic의 OPRO 대비 우위는 동료심사 문헌에 이미 있다"는 판정은 미검증 자료에 기대지 않는다. 반면 POC와 용어까지 가장 닮은 MA-SAPO, SAPO, Constraint-Aware CAPO는 모두 미심사이고 abstract 수준에서만 읽었다. 이 자료들은 "용어와 구조도 이미 쓰이고 있다"는 보강 증거로만 써야 한다. judge 착취와 다중 기준 간섭에 관한 2026년 결과도 대부분 미심사 preprint다. 그러므로 이 결과들은 "POC가 반드시 실패한다"는 근거가 아니라 **통제 실험이 필요하다는 근거**다. 노트들 사이의 불일치도 있다. TextGrad의 Nature 게재는 한 노트에서 nature.com DOI를 확인하지 못했고, 다른 노트는 RePEc 기록과 Stanford 발표로 확인했다. 이 보고서는 후자를 따랐다. Revisiting OPRO의 발표처도 한 노트에서는 미검증이었지만 다른 노트가 ACL Anthology로 확인해 Findings ACL 2024로 적었다.
+
+## 결론
+
+이 조사가 바꾼 판단의 핵심은 이렇다. POC의 가치는 "critic이 있느냐"가 아니라 **"critic의 진단이 실제 원인에 묶여 있고, 그 이득이 judge가 아닌 품질에서 나타나느냐"**에 달려 있다. 앞의 질문은 2023–2025년 문헌이 이미 "그렇다"고 답했고, 뒤의 질문은 아직 아무도 요약 + rubric judge 조건에서 답하지 않았다. 그래서 같은 실험 장치라도 OPRO 하나와 비교하면 재확인에 그치고, 융합 critic, 원 피드백, 뒤섞은 피드백, 독립 judge와 비교하면 새 정보가 된다. 함지율과의 논의는 "새 방법인가"에서 "어떤 통제 아래서 분리 critic이 이득인지 측정할 수 있는가"로 옮기는 것이 생산적이다.
+
+실무적 함의는 순서에 있다. 사내 데이터의 judge 점수 곡선을 더 모으기 전에 두 가지를 먼저 해야 한다. 공개 대화 요약 데이터에서 CriSPO와 같은 조건으로 참조 지표와 judge 점수를 동시에 기록하는 것, 그리고 critic을 뺀 원 피드백 baseline과 가짜 피드백 통제를 동일 예산으로 돌리는 것이다. 이 두 결과가 나와야 출판 경로가 갈린다. 분리 critic이 이기면 좁은 방법론 논문으로, 비기면 "언제 분리가 무의미한가"라는 부정 결과로 갈 수 있다. judge 점수만 오르고 참조 지표가 그대로면 judge 착취 사례 보고가 된다. 어느 쪽이든 오픈웨이트 재현에서 작은 critic의 null 결과를 방법의 실패로 해석하지 않으려면, 더 강한 오픈웨이트 optimizer를 한 축으로 반드시 포함해야 한다.

@@ -1,0 +1,176 @@
+Your task is to optimize the instruction for a summarization task, where a writer is given an input text to write its summary following your instruction.
+
+Below are some examples:
+<example>
+<instruction>?</instruction>
+<input>
+Nancy: can you advise me?
+Nata: ok how?
+Nancy: i need new foundation
+Nancy: can you choose one for me?
+Nata: but you have to go with me
+Nata: i need to choose perfect colour
+Nancy: ok :)
+</input>
+<summary>
+Nata will help Nancy pick out a new foundation.
+</summary>
+</example>
+<example>
+<instruction>?</instruction>
+<input>
+Aaron: Hi Abbey! :)
+Abbey: Hi Aaron! It's been a while!!!
+Abbey: How are you? Where are you now? 
+Aaron: Well, acctually I'm back in town and... I thought I saw you yesterday at the bus station. 
+Abbey: I was there!
+Abbey: Why didn't you say something?
+Aaron: At first I wasn't sure if it was you and then your bus arrived. 
+Abbey: I see. So how are you?
+Aaron: I'm fine. 
+Aaron: I came back to town for good. 
+Abbey: Wow, that's uite a news! 
+Aaron: Well, yes. 
+Aaron: It was a spontaneous decision to quite my job at the city and come home.
+Abbey: Why? What happened?
+Aaron: It's a long story.
+Aaron: Maybe you'd like to meet for a coffee and a chat?
+Abbey: I'd like to hear about that, so yes. 
+Aaron: Are you free tomorrow midday?
+Abbey: Yes, I'm on maternity leave, so yes.
+Aaron: Wow, you have a baby?!
+Aaron: That's wonderful! Congratulations!
+Abbey: It's not quite that simple. But we can talk tomorrow.
+Aaron: Okey... I'm not asking any more questions now. 
+Aaron: Can I come for you at 12:00?
+Abbey: I'd rather meet at a coffee, as I have thigns to do in town in the morning. 
+Aaron: Can you chose a place? Cos I have absoultely no idea where we could go now. 
+Aaron: So much has changed!
+Abbey: Yes, indeed it did change..
+Abbey: I'll write you an address later, ok?
+Aaron: OK! I'm so happy to meet you! :)
+</input>
+<summary>
+Aaron quit his job in the city and came back home for good. He saw Abbey at the bus station. She now has a baby. They will meet for a coffee a chat tomorrow at noon.
+</summary>
+</example>
+
+Below are some previous instructions with their scores and critiques.
+<rated_instruction>
+<instruction>Here is a document:
+
+INSERT_INPUT_HERE
+
+Write a summary within <summary> tags for it.</instruction>
+<score>33.96%</score>
+<critique>
+<dimensions>
+    <dimension name="Length">
+      <description>Number of words and sentences in the summary.</description>
+      <observation>The predicted summaries are often significantly longer (3‑5 sentences, 70‑120 words) than the reference summaries (1‑2 sentences, 20‑40 words).</observation>
+    </dimension>
+    <dimension name="Content Coverage – Recall">
+      <description>Degree to which all essential facts from the dialogue are present.</description>
+      <observation>The predicted summaries usually capture most dialogue turns, including minor pleasantries, while the references retain only the core event(s) (e.g., “Andrew sent CV”, “Megan took selfie”).</observation>
+    </dimension>
+    <dimension name="Content Coverage – Precision">
+      <description>Exclusion of non‑essential or peripheral information.</description>
+      <observation>Predicted summaries contain many unnecessary details (greetings, emojis, jokes, small‑talk) that are omitted in the reference summaries.</observation>
+    </dimension>
+    <dimension name="Granularity">
+      <description>Level of detail (high‑level vs. line‑by‑line).</description>
+      <observation>Predictions are at a fine‑grained, narrative level; references are high‑level, focusing on the main outcome of the interaction.</observation>
+    </dimension>
+    <dimension name="Style & Tone">
+      <description>Formality, neutrality, and brevity.</description>
+      <observation>Predicted summaries use a conversational, descriptive style (“Andrew contacts Kate…”) while references are terse, factual, and free of filler.</observation>
+    </dimension>
+    <dimension name="Structure & Formatting">
+      <description>Presence of required <summary> tags and any extra content.</description>
+      <observation>Both predictions and references respect the tag requirement, but the instruction does not explicitly forbid extra explanatory text outside the tags, leading to potential format violations.</observation>
+    </dimension>
+  </dimensions>
+
+  <differences_per_example>
+    <example id="1">
+      <Length>Predicted: 4 sentences, 70 words; Reference: 2 sentences, 22 words.</Length>
+      <Recall>Both contain the job‑application event; predicted adds greetings and “mutual thanks”.</Recall>
+      <Precision>Predicted includes “Good evening”, “Thank you very much”, which are irrelevant to the core fact.</Precision>
+    </example>
+    <example id="2">
+      <Length>Predicted: 4 sentences, 80 words; Reference: 1 sentence, 15 words.</Length>
+      <Recall>Core fact (Danny Dyer selfie) present; predicted adds many emotional reactions.</Recall>
+      <Precision>Emoticons, “OMG”, “SICK!!!” are unnecessary.</Precision>
+    </example>
+    <example id="3">
+      <Length>Predicted: 7 sentences, 130 words; Reference: 1 sentence, 13 words.</Length>
+      <Recall>Both mention test and grades; predicted details the whole chat.</Recall>
+      <Precision>Extraneous dialogue (“ooops..”, GIF, emojis) is omitted in reference.</Precision>
+    </example>
+    <example id="4">
+      <Length>Predicted: 6 sentences, 110 words; Reference: 3 sentences, 27 words.</Length>
+      <Recall>Both capture postgraduate application and internship plan; predicted adds financial‑sacrifice banter.</Recall>
+      <Precision>Details about cheap shampoo, laundry, “heroin gaining strength” are not needed.</Precision>
+    </example>
+    <example id="5">
+      <Length>Predicted: 3 sentences, 45 words; Reference: 1 sentence, 9 words.</Length>
+      <Recall>Both indicate John & Wendy attending party; predicted repeats “very happy”.</Recall>
+      <Precision>“I'm very happy!” is not essential.</Precision>
+    </example>
+    <example id="6">
+      <Length>Predicted: 6 sentences, 100 words; Reference: 2 sentences, 30 words.</Length>
+      <Recall>Core decision (bathrobe choice) kept; predicted narrates every exchange.</Recall>
+      <Precision>Mentions “bunny or bear”, “photo”, “scratchy hotel robes” – not needed for a high‑level summary.</Precision>
+    </example>
+    <example id="7">
+      <Length>Predicted: 4 sentences, 70 words; Reference: 2 sentences, 22 words.</Length>
+      <Recall>Both contain birthday date and party plan; predicted adds “I remembered it was in November”.</Recall>
+      <Precision>Extra speculation about Belgium trip adds noise.</Precision>
+    </example>
+    <example id="8">
+      <Length>Predicted: 5 sentences, 90 words; Reference: 1 sentence, 9 words.</Length>
+      <Recall>Both state Mia left early and got home safely; predicted adds driver description.</Recall>
+      <Precision>Driver “Fast and Furious” anecdote is non‑essential.</Precision>
+    </example>
+    <example id="9">
+      <Length>Predicted: 3 sentences, 55 words; Reference: 1 sentence, 5 words.</Length>
+      <Recall>Both note Sophia’s laptop failure; predicted repeats “okay” acknowledgments.</Recall>
+      <Precision>Conversation filler (“ok”, “thanks”) is unnecessary.</Precision>
+    </example>
+    <example id="10">
+      <Length>Predicted: 6 sentences, 115 words; Reference: 2 sentences, 27 words.</Length>
+      <Recall>Both convey John’s request and Lucy’s need to consult HOD; predicted adds entire dialogue.</Recall>
+      <Precision>Details about registration number, staff lounge, “thanks” are superfluous for a concise summary.</Precision>
+    </example>
+  </differences_per_example>
+
+  <instruction_phrases_causing_issues>
+    <phrase>"Write a summary ... for it."</phrase>
+    <issue>Vague about required brevity; model assumes a full narrative summary.</issue>
+    <phrase>"Write a summary within &lt;summary&gt; tags"</phrase>
+    <issue>No constraint on length, level of detail, or which information should be prioritized.</issue>
+    <phrase>"Here is a document:"</phrase>
+    <issue>Does not stress that non‑essential chatter (greetings, emojis, small talk) may be ignored.</issue>
+  </instruction_phrases_causing_issues>
+
+  <action_items>
+    <item>Explicitly request a **concise** summary, e.g., “Provide a summary of no more than 2 sentences (≈30 words) that captures the main event(s) of the conversation.”</item>
+    <item>State the desired **focus**: “Include only the essential facts or outcomes; omit greetings, emojis, jokes, and filler dialogue.”</item>
+    <item>Define the **tone**: “Write in a neutral, factual style without subjective adjectives or emotional language.”</item>
+    <item>Reinforce **formatting**: “The entire summary must be placed inside a single &lt;summary&gt;…&lt;/summary&gt; block with no extra text before or after.”</item>
+    <item>Provide an **example** of a good summary that meets the length, precision, and style requirements.</item>
+    <item>Optionally add a constraint on **word count**: “≤ 35 words” or “≤ 2 sentences”.</item>
+    <item>Clarify that **all core facts** must be present (high recall) while **excluding extra details** (high precision).</item>
+  </action_items>
+</critique>
+</rated_instruction>
+
+Generate an instruction that is different from all the instructions above, and has a higher score than all the instructions above.
+It should be concise, effective, and generally applicable to all examples above.
+
+Draft your new instruction step by step:
+
+1. Compare high-score instructions to low-score ones, identify what suggestions could have improved them. List them in <suggestion> tags.
+2. Apply the suggestions and draft a new instruction aiming for a higher score.
+3. Be creative and vary the wording, paraphrase, position of INSERT_INPUT_HERE, phrase order, grammar, sentence order, which specific example summaries to give, etc.
+4. Write your final new instruction in <instruction> tags.

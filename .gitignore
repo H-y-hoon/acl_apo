@@ -1,0 +1,37 @@
+# APO research repo (private). Code and documents only; data, models and environments move separately
+# (see HANDOFF_new_server.md).
+
+# secrets
+.env
+.env.*
+*.key
+.anthropic_env
+
+# environments
+.venv/
+.venv-vllm/
+__pycache__/
+*.pyc
+
+# large or regenerated outputs
+research_colabo/jiyul-poc-repro/CriSPO/data/
+research_colabo/jiyul-poc-repro/logs/
+research_colabo/jiyul-poc-repro/serve/logs/
+*.log
+*.pid
+*.tar
+*.tar.gz
+*.tar.zst
+
+# separate repos
+research_colabo/yul_collabo/
+research_colabo/jiyul-poc-repro/CriSPO/.git.upstream-crispo/
+
+# editor / OS
+.idea/
+.vscode/
+.DS_Store
+
+# not needed for current work (SPO reproduction is closed; bertscore side-packages are a pip target dir)
+research_colabo/spo-repro/
+research_colabo/jiyul-poc-repro/.bertscore_pkgs/

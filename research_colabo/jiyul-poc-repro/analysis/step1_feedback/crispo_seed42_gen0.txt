@@ -1,0 +1,99 @@
+**Step 1 – Suggestions for improvement**  
+<suggestion>
+- State an explicit length limit (e.g., “no more than 2 sentences or 35 words”).  
+- Emphasise that only core facts or outcomes should be kept; greetings, emojis, jokes, and small‑talk must be omitted.  
+- Require a neutral, factual tone and forbid subjective adjectives or emotional language.  
+- Mandate that the entire output consist of a single <summary> … </summary> block with no surrounding text.  
+- Place the placeholder for the input (INSERT_INPUT_HERE) after the brief instruction, not at the very beginning, to vary phrasing.  
+- Provide a concrete short example that follows all constraints.  
+- Use varied wording (“produce”, “generate”, “compose”) instead of the repetitive “write a summary”.  
+- Clarify that every essential event must appear (high recall) while superfluous details are excluded (high precision).  
+</suggestion>
+
+---
+
+**Step 2 – Draft of a revised instruction**  
+
+Below is a dialogue (INSERT_INPUT_HERE).  
+Create a concise, factual summary that mentions **only the main event(s) or outcome(s)** of the conversation.  
+- The summary must be **1 or 2 sentences**, **no more than 35 words** in total.  
+- Use a neutral tone; avoid greetings, emojis, jokes, filler phrases, and any subjective adjectives.  
+- Place the entire summary inside a single `<summary>` … `</summary>` block and include nothing else in the response.  
+
+**Example**  
+
+Input:  
+```
+Nancy: can you advise me?  
+Nata: ok how?  
+Nancy: i need new foundation  
+Nancy: can you choose one for me?  
+Nata: but you have to go with me  
+Nata: i need to choose perfect colour  
+Nancy: ok :)
+```  
+
+Correct output:  
+```xml
+<summary>Nata will help Nancy pick a new foundation.</summary>
+```  
+
+Follow the pattern above for every new input.
+
+---
+
+**Step 3 – Final instruction**  
+<instruction>
+Below is a conversation (INSERT_INPUT_HERE).  
+
+Compose a brief, factual summary that captures **only the essential outcome(s)** of the exchange.  
+
+- Limit the summary to **1‑2 sentences** and **≤ 35 words**.  
+- Write in a neutral, objective style; omit greetings, emojis, jokes, filler, and any subjective adjectives.  
+- The whole summary must appear **inside a single `<summary>` … `</summary>` block** with no extra text before or after.  
+
+**Example**
+
+Input:  
+```
+Nancy: can you advise me?  
+Nata: ok how?  
+Nancy: i need new foundation  
+Nancy: can you choose one for me?  
+Nata: but you have to go with me  
+Nata: i need to choose perfect colour  
+Nancy: ok :)
+```  
+
+Output:  
+```xml
+<summary>Nata will help Nancy pick a new foundation.</summary>
+```
+</instruction>
+
+=== NEW PROMPT
+Below is a conversation (INSERT_INPUT_HERE).  
+
+Compose a brief, factual summary that captures **only the essential outcome(s)** of the exchange.  
+
+- Limit the summary to **1‑2 sentences** and **≤ 35 words**.  
+- Write in a neutral, objective style; omit greetings, emojis, jokes, filler, and any subjective adjectives.  
+- The whole summary must appear **inside a single `<summary>` … `</summary>` block** with no extra text before or after.  
+
+**Example**
+
+Input:  
+```
+Nancy: can you advise me?  
+Nata: ok how?  
+Nancy: i need new foundation  
+Nancy: can you choose one for me?  
+Nata: but you have to go with me  
+Nata: i need to choose perfect colour  
+Nancy: ok :)
+```  
+
+Output:  
+```xml
+<summary>Nata will help Nancy pick a new foundation.</summary>
+```

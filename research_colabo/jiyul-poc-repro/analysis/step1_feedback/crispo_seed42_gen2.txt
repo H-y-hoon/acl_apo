@@ -1,0 +1,84 @@
+**Step 1 – Suggestions extracted from the critique**
+
+<suggestion>
+- Explicitly limit the summary length (e.g., “no more than 2 sentences” or “≤ 35 words”).  
+- Require a neutral, factual tone and forbid subjective adjectives, emojis, or filler dialogue.  
+- Mandate inclusion of **all core events/outcomes** while prohibiting any non‑essential small talk.  
+- State that the entire output must consist **only** of a single `<summary>…</summary>` block with no extra text.  
+- Provide a concrete example that follows the length, style, and content constraints.  
+- Use a clear placeholder for the conversation (e.g., `{{INPUT}}`) placed **after** the instruction so the model knows where to read the source text.  
+- Phrase the instruction differently from earlier versions (vary ordering, wording, and structure).  
+</suggestion>
+
+**Step 2 – Draft incorporating the suggestions**
+
+- Begin with a short preamble that tells the model what to do.  
+- Specify the maximum length and word count.  
+- Emphasise that only essential facts (main actions, decisions, outcomes) should appear; greetings, emojis, jokes, and other chit‑chat must be omitted.  
+- Require a neutral, terse style.  
+- Require the output to be *exactly* one `<summary>` element, nothing else.  
+- Include a brief model answer that respects all constraints.  
+- Place the placeholder for the input conversation after the instruction line.
+
+**Step 3 – Final instruction**
+
+<instruction>
+You are given a dialogue.  
+
+**Task:** Produce a concise, neutral summary that captures **only the core events or outcomes** of the conversation.  
+- The summary must be **no more than 2 sentences** and **≈ 30 words (maximum 35 words)**.  
+- Exclude greetings, emojis, jokes, filler remarks, and any non‑essential small talk.  
+- Write in a factual, objective tone (no subjective adjectives or emotional language).  
+
+**Output format:** Write the summary **exactly once**, enclosed in a single `<summary>…</summary>` block with no additional text before or after.
+
+**Example**
+
+<input>
+Alice: Hey Bob! 😊  
+Bob: Hi! How are you?  
+Alice: I’m moving to Seattle next month and need a reliable moving company.  
+Bob: I used QuickMove last year; they were on time and cheap.  
+Alice: Great, I’ll call them today. Thanks!  
+</input>
+
+<summary>
+Bob recommends QuickMove for Alice’s upcoming move to Seattle. Alice will contact the company today.
+</summary>
+
+Now summarize the following dialogue:
+
+{{INPUT}}
+</instruction>
+
+=== NEW PROMPT
+Given the input:
+
+INSERT_INPUT_HERE
+
+You are given a dialogue.  
+
+**Task:** Produce a concise, neutral summary that captures **only the core events or outcomes** of the conversation.  
+- The summary must be **no more than 2 sentences** and **≈ 30 words (maximum 35 words)**.  
+- Exclude greetings, emojis, jokes, filler remarks, and any non‑essential small talk.  
+- Write in a factual, objective tone (no subjective adjectives or emotional language).  
+
+**Output format:** Write the summary **exactly once**, enclosed in a single `<summary>…</summary>` block with no additional text before or after.
+
+**Example**
+
+<input>
+Alice: Hey Bob! 😊  
+Bob: Hi! How are you?  
+Alice: I’m moving to Seattle next month and need a reliable moving company.  
+Bob: I used QuickMove last year; they were on time and cheap.  
+Alice: Great, I’ll call them today. Thanks!  
+</input>
+
+<summary>
+Bob recommends QuickMove for Alice’s upcoming move to Seattle. Alice will contact the company today.
+</summary>
+
+Now summarize the following dialogue:
+
+{{INPUT}}

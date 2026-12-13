@@ -1,0 +1,434 @@
+<title>APO 골격 비교</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; a sticky chip rail; each method is a section with the same 980x486 schematic so figures line up when scrolled. */
+:root {
+  --bg: #f4f6f7;
+  --surface: #ffffff;
+  --fg: #1a2329;
+  --muted: #5a6872;
+  --line: #7f8e99;
+  --rule: #d9dfe3;
+  --base-fill: #eaeef0;
+  --base-stroke: #9ba8b2;
+  --add: #0b7466;
+  --add-fill: #d8efea;
+  --chg: #b0560c;
+  --chg-fill: #fbeedd;
+  --warn: #b42318;
+  --warn-fill: #fde7e4;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101519; --surface: #172026; --fg: #e3e8eb; --muted: #9eabb4; --line: #8292a0; --rule: #2a353d;
+    --base-fill: #212b32; --base-stroke: #5f6e79; --add: #45c9b4; --add-fill: #12362f; --chg: #f2a25a; --chg-fill: #3a2814;
+    --warn: #ff8b7c; --warn-fill: #3d1d1a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101519; --surface: #172026; --fg: #e3e8eb; --muted: #9eabb4; --line: #8292a0; --rule: #2a353d;
+  --base-fill: #212b32; --base-stroke: #5f6e79; --add: #45c9b4; --add-fill: #12362f; --chg: #f2a25a; --chg-fill: #3a2814;
+  --warn: #ff8b7c; --warn-fill: #3d1d1a; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 1060px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+header h1 { font-size: 1.9rem; line-height: 1.25; font-weight: 700; margin: 0 0 6px; text-wrap: balance; letter-spacing: -0.01em; }
+header .lede { color: var(--muted); max-width: 68ch; margin: 0; }
+header .stamp { font-family: var(--font-mono); font-size: 12px; color: var(--muted); letter-spacing: 0.04em; margin-bottom: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 22px 0 6px; font-size: 13.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 26px; height: 16px; border-radius: 4px; border: 1.5px solid var(--base-stroke); background: var(--base-fill); flex: none; }
+.sw.add { background: var(--add-fill); border-color: var(--add); }
+.sw.chg { background: var(--base-fill); border-color: var(--chg); border-width: 2px; }
+.sw.ghost { background: transparent; border-style: dashed; }
+.sw.warn { background: var(--warn-fill); border-color: var(--warn); }
+.principles { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13.5px; color: var(--muted); max-width: 80ch; }
+.principles li::before { content: "·"; margin-right: 8px; color: var(--line); }
+nav.rail { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--rule); margin: 26px 0 0; padding-block: 10px; }
+nav.rail ul { display: flex; gap: 6px; overflow-x: auto; margin: 0; padding: 0 0 2px; list-style: none; scrollbar-width: thin; }
+nav.rail a { display: block; white-space: nowrap; text-decoration: none; color: var(--fg); font-size: 13px; padding: 4px 11px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); }
+nav.rail a:hover { border-color: var(--line); }
+nav.rail a:focus-visible, a:focus-visible { outline: 2px solid var(--add); outline-offset: 2px; }
+nav.rail a.self { border-color: var(--warn); }
+h2.sec { font-size: 1.15rem; margin: 40px 0 10px; }
+.matrix-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+table.matrix { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 13px; }
+table.matrix th, table.matrix td { padding: 7px 10px; border-bottom: 1px solid var(--rule); text-align: center; white-space: nowrap; }
+table.matrix th { font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: 0.02em; }
+table.matrix th:first-child, table.matrix td:first-child { text-align: left; }
+table.matrix tr:last-child td { border-bottom: none; }
+table.matrix td a { color: var(--fg); text-decoration: none; font-weight: 600; }
+table.matrix td a:hover { text-decoration: underline; }
+.cell { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; }
+.cell.add { background: var(--add-fill); color: var(--add); border: 1px solid var(--add); }
+.cell.chg { color: var(--chg); border: 1px solid var(--chg); }
+.cell.warn { background: var(--warn-fill); color: var(--warn); border: 1px solid var(--warn); }
+.cell.note { color: var(--muted); border: 1px dashed var(--line); }
+.cell.none { color: var(--line); }
+section.method { margin-top: 44px; scroll-margin-top: 64px; }
+.mhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 4px; }
+.mhead h3 { font-size: 1.35rem; margin: 0; font-weight: 700; }
+.mhead .venue { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); }
+.mhead a { font-family: var(--font-mono); font-size: 12.5px; color: var(--add); }
+.summary { margin: 2px 0 12px; max-width: 76ch; }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; }
+.scroll { overflow-x: auto; padding: 10px 6px 4px; }
+svg.diagram { display: block; width: 100%; min-width: 760px; height: auto; color: var(--line); font-family: var(--font-body); }
+figcaption { font-size: 12.5px; color: var(--muted); padding: 8px 14px 12px; border-top: 1px solid var(--rule); }
+/* schematic parts */
+.bx-base { fill: var(--base-fill); stroke: var(--base-stroke); stroke-width: 1.2; }
+.bx-add { fill: var(--add-fill); stroke: var(--add); stroke-width: 2; }
+.bx-chg { fill: var(--base-fill); stroke: var(--chg); stroke-width: 2.4; }
+.bx-ghost { fill: none; stroke: var(--base-stroke); stroke-width: 1.1; stroke-dasharray: 5 4; }
+.bx-ghost-warn { fill: var(--warn-fill); stroke: var(--warn); stroke-width: 1.3; stroke-dasharray: 5 4; }
+.bx-start { fill: var(--surface); stroke: var(--base-stroke); stroke-width: 1.2; }
+.t-title { fill: var(--fg); font-weight: 600; }
+.t-body { fill: var(--fg); }
+.t-ghost { fill: var(--muted); font-size: 11.5px; }
+.t-ghost-note { fill: var(--muted); font-size: 11px; }
+.t-warn { fill: var(--warn); font-size: 11px; font-weight: 600; }
+.edge { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.edge-direct { fill: none; stroke: var(--chg); stroke-width: 1.8; }
+.elabel { fill: var(--muted); font-size: 11px; stroke: var(--surface); stroke-width: 4px; paint-order: stroke; stroke-linejoin: round; }
+.tag-add rect { fill: var(--add); } .tag-add text { fill: var(--surface); }
+.tag-chg rect { fill: var(--chg); } .tag-chg text { fill: var(--surface); }
+.tag-warn rect { fill: var(--warn); } .tag-warn text { fill: var(--surface); }
+.tag text { font-size: 10.5px; font-weight: 600; }
+.sources { margin-top: 48px; font-size: 13px; color: var(--muted); }
+.sources ul { padding-left: 18px; margin: 6px 0 0; }
+.sources a { color: var(--fg); }
+@media (max-width: 560px) { header h1 { font-size: 1.5rem; } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="stamp">2026-10-20 · 함지율 POC 검토 자료</div>
+    <h1>APO 골격 비교</h1>
+    <p class="lede">함지율의 critic 파이프라인과 선행연구 9편을 같은 최소 골격 위에 그렸습니다. 골격은 <strong>후보 생성 → 평가 → 선택 → 반복</strong> 네 단계이고, 각 방법은 여기에 모듈을 더하거나 골격 모듈의 역할을 바꾼 것으로 표현했습니다. 모든 그림은 같은 자리에 같은 슬롯을 두어서, 위아래로 넘기며 무엇이 달라지는지 비교할 수 있습니다.</p>
+    <div class="legend" aria-label="범례">
+      <span><i class="sw"></i>골격 그대로</span>
+      <span><i class="sw chg"></i>역할이 바뀐 골격 모듈</span>
+      <span><i class="sw add"></i>추가된 모듈</span>
+      <span><i class="sw ghost"></i>비어 있는 슬롯</span>
+      <span><i class="sw warn"></i>확인 필요 (지율 POC)</span>
+    </div>
+    <ul class="principles">
+      <li>상자 안에는 각 모듈이 무엇을 받아 무엇을 내는지 적었습니다.</li>
+      <li>원문으로 확인한 내용만 그렸습니다. 지율 POC는 통화 내용과 공유된 그림을 근거로 했고, 미확인 부분은 '확인 필요'로 표시했습니다.</li>
+      <li>숫자(후보 수, 반복 횟수 등)는 각 논문의 기본 설정입니다. 방법끼리의 비용이나 성능 비교가 아닙니다.</li>
+    </ul>
+  </header>
+
+  <nav class="rail" aria-label="방법으로 이동"><ul id="rail"></ul></nav>
+
+  <h2 class="sec" id="matrix">슬롯별 한눈 비교</h2>
+  <div class="matrix-wrap"><table class="matrix" id="matrixTable"></table></div>
+
+  <div id="methods"></div>
+
+  <div class="sources">
+    <strong>출처</strong>
+    <ul id="sourceList"></ul>
+  </div>
+</div>
+
+<script>
+(function () {
+  // Fixed slot geometry shared by every figure (viewBox 980 x 486).
+  var G = {
+    start: { x: 16, y: 240, w: 110, h: 40 },
+    gen:   { x: 160, y: 200, w: 220, h: 120 },
+    eval:  { x: 470, y: 200, w: 220, h: 120 },
+    sel:   { x: 780, y: 200, w: 184, h: 120 },
+    A:     { x: 330, y: 36, w: 290, h: 110 },
+    P:     { x: 16, y: 36, w: 284, h: 110 },
+    X:     { x: 660, y: 36, w: 304, h: 110 },
+    M:     { x: 160, y: 380, w: 220, h: 90 },
+    S:     { x: 780, y: 380, w: 184, h: 90 }
+  };
+  var SLOT_NAME = { A: "실패 분석 슬롯", P: "사전 입력 슬롯", X: "보조 모듈 슬롯", M: "기억 슬롯", S: "정지 조건 슬롯" };
+
+  var METHODS = [
+    {
+      id: "skeleton", name: "기본 골격", venue: "모든 방법의 공통 출발점",
+      summary: "후보를 만들고, 태스크 LLM으로 실행해 채점하고, 점수로 골라 다음 반복으로 넘깁니다. 실패 분석도 기억도 없습니다.",
+      gen: { s: "base", title: "후보 생성", lines: ["입력: 현재 프롬프트", "출력: 새 후보 K개"] },
+      eval: { s: "base", title: "평가", lines: ["입력: 후보 + 레이블 붙은 리뷰", "태스크 LLM 실행 후 채점", "출력: 후보별 점수"] },
+      sel: { s: "base", title: "선택", lines: ["입력: 후보별 점수", "출력: 다음 반복의 현재 프롬프트"] },
+      lab: { genEval: "후보", evalSel: "점수", loop: "선택된 프롬프트 → 다음 반복" }
+    },
+    {
+      id: "opro", name: "OPRO", venue: "ICLR 2024 · Google DeepMind", link: "https://arxiv.org/abs/2309.03409",
+      summary: "골격 + 최적화 궤적(점수가 붙은 시도 목록). 기본 설정에서 최적화 LLM은 과거 (프롬프트, 점수) 쌍과 무작위 문제 예시만 보고, 실패 이유는 보지 않습니다.",
+      gen: { s: "chg", title: "후보 생성 (최적화 LLM)", lines: ["입력: 메타프롬프트 = 궤적 + 문제 예시 3개", "temperature 1.0", "출력: 스텝당 후보 8개"] },
+      eval: { s: "base", title: "평가", lines: ["태스크 LLM(scorer) 실행", "정답 기반 정확도", "GSM8K는 학습 데이터 3.5%로 최적화"] },
+      sel: { s: "base", title: "선택", lines: ["모든 시도를 궤적에 기록", "다음 메타프롬프트엔 상위 20개만"] },
+      M: { s: "add", title: "최적화 궤적", lines: ["상위 20개 (프롬프트, 점수)", "점수 오름차순으로 메타프롬프트에 넣음"] },
+      lab: { genEval: "후보 8개", evalSel: "정확도", loop: "기본 200스텝 반복", mGen: "궤적", loopM: "상위 20개 갱신" }
+    },
+    {
+      id: "protegi", name: "ProTeGi", venue: "EMNLP 2023 · Microsoft", link: "https://arxiv.org/abs/2305.03495",
+      summary: "골격 + 오답 기반 실패 분석. 분석은 실패 이유만 쓰고(진단만), 고치는 일은 생성 단계가 맡습니다. 후보는 beam과 bandit으로 고릅니다.",
+      A: { s: "add", title: "실패 분석 ∇ (textual gradient)", lines: ["입력: 프롬프트 + 미니배치(64) 오답 중 4개 묶음", "출력: 프롬프트가 틀린 이유", "고치는 방법은 쓰지 않음 (진단만)"] },
+      gen: { s: "chg", title: "수정 δ + 의역", lines: ["입력: 프롬프트 + 실패 이유 + 같은 오답", "이유마다 수정본, 의역(MC) 추가", "출력: 부모당 후보 8개"] },
+      eval: { s: "base", title: "평가", lines: ["정답 레이블 기반 F1", "답은 레이블로 잘라 채점", "분류 태스크 4종"] },
+      sel: { s: "chg", title: "bandit 선택", lines: ["UCB 계열이 가장 좋았음 (논문)", "부모 포함 상위 4개로 beam 유지"] },
+      lab: { genEval: "후보", evalSel: "F1", evalA: "오답 예시", aGen: "실패 이유", loop: "6스텝 (약 3스텝에서 test 최고)" }
+    },
+    {
+      id: "textgrad", name: "TextGrad", venue: "Nature 2025 · Stanford", link: "https://arxiv.org/abs/2406.07496",
+      summary: "골격 + 역전파 호출. 평가는 정답 여부(0/1)만 내고, 역전파 호출이 출력에 대한 비판을 쓴 뒤 'system prompt를 어떻게 고칠지'로 옮깁니다. 업데이트는 하나이고 검증 정확도가 떨어지면 되돌립니다.",
+      eval: { s: "chg", title: "loss (평가 함수)", lines: ["입력: 출력 y + 정답", "출력: 정답 여부 (0/1)", "(문자열 일치 또는 LLM 판정)"] },
+      A: { s: "add", title: "역전파 ∇LLM", lines: ["① 평가를 보고 출력 y를 비판", "② 그 비판을 x의 개선 처방으로 옮김", "리뷰마다 따로 호출"] },
+      gen: { s: "chg", title: "TGD.step", lines: ["입력: 변수 x + 역할 + 리뷰별 대화·gradient", "\"비판을 반영해 새 변수를 만들어라\"", "출력: 업데이트 1개"] },
+      sel: { s: "chg", title: "검증 기반 채택", lines: ["검증 정확도가 떨어지면 되돌림", "(논문 서술: 오르면 채택)"] },
+      lab: { genEval: "업데이트 1개", evalSel: "검증 정확도", evalA: "정답 여부 (0/1)", aGen: "textual gradient", loop: "배치 3, 12회 반복" }
+    },
+    {
+      id: "crispo", name: "CriSPO", venue: "AAAI 2025 · Amazon", link: "https://arxiv.org/abs/2410.02748",
+      summary: "골격 + 입력·출력·정답 요약을 함께 보는 측면별 비판·제안 + 비판 이력을 담은 궤적. 요약 등 글 생성 태스크에서 OPRO와 직접 비교했습니다.",
+      A: { s: "add", title: "critique-suggestion", lines: ["입력: 프롬프트 + 예시 10개 (입력·출력·정답)", "측면 → 비판 → 원인 구절 → 제안", "한 번의 CoT 호출"] },
+      gen: { s: "chg", title: "receptive optimizer", lines: ["입력: 궤적 + 비판·제안 이력", "고득점·저득점 프롬프트 비교 후 작성", "출력: 반복당 후보 3개"] },
+      eval: { s: "base", title: "평가", lines: ["태스크 LLM 실행", "참조 지표 (ROUGE 등)", "학습 50개 (대부분 태스크)"] },
+      sel: { s: "chg", title: "dev 기반 최종 선택", lines: ["5스텝마다 dev 평가", "주 지표로 최종 프롬프트 선택"] },
+      M: { s: "add", title: "궤적 + 비판 이력", lines: ["상위 프롬프트와 점수", "각 프롬프트의 비판·제안"] },
+      X: { s: "add", title: "확장: 접미사 튜닝 (AST)", lines: ["주 루프 뒤, 본 프롬프트는 고정", "suffix만 최적화: ROUGE·AlignScore 평균 순위"] },
+      lab: { genEval: "후보 3개", evalSel: "ROUGE", evalA: "예시 10개 + 정답", aGen: "비판 + 제안", loop: "최대 100스텝", mGen: "궤적 + 이력", loopM: "누적", xEval: "suffix 붙여 평가" }
+    },
+    {
+      id: "promptwizard", name: "PromptWizard", venue: "Findings of ACL 2025 · Microsoft", link: "https://arxiv.org/abs/2405.18369",
+      summary: "골격 + 최선 프롬프트에 대한 비판(개선 방향 포함)과 합성, 그리고 few-shot 예시 최적화. 순서는 변이 → 채점 → 비판 → 합성입니다.",
+      gen: { s: "chg", title: "변이 + 합성", lines: ["변이: 사고 방식을 바꿔 후보 생성", "합성: 비판을 반영해 최선 프롬프트 수정"] },
+      eval: { s: "base", title: "채점", lines: ["미니배치 예시 5개", "F1 또는 LLM evaluator"] },
+      sel: { s: "base", title: "선택", lines: ["최고 점수 프롬프트 1개"] },
+      A: { s: "add", title: "Critique", lines: ["입력: 최선 프롬프트의 성공·실패 예시", "출력: 프롬프트를 어떻게 개선할지"] },
+      X: { s: "add", title: "예시 최적화", lines: ["틀리는 예시를 골라 시작", "예시·지시문을 번갈아 비판·합성", "예시마다 추론 생성 + 검증"] },
+      lab: { genEval: "변이 후보", evalSel: "점수", evalA: "성공·실패 예시", aGen: "개선 피드백", loop: "태스크당 약 69회 호출", xEval: "예시 + 추론" }
+    },
+    {
+      id: "erm", name: "ERM", venue: "ACL 2025", link: "https://aclanthology.org/2025.acl-long.37/",
+      summary: "골격 + 예시 기반 반성 + 피드백 기억 + 예시 공장. 효과가 확인된 피드백과 풀이 예시만 남겨 다시 씁니다.",
+      A: { s: "add", title: "예시 기반 반성", lines: ["입력: 현재 프롬프트의 실패 사례", "대표 실패 예시를 골라 단계별 풀이 작성", "출력: 피드백 + 풀이가 달린 예시"] },
+      gen: { s: "chg", title: "피드백별 재작성", lines: ["피드백마다 수정 프롬프트 생성", "출력: 스텝당 후보 8개"] },
+      eval: { s: "base", title: "평가", lines: ["정답 기반 F1·정확도", "학습 데이터 일부를 검증용으로"] },
+      sel: { s: "base", title: "선택", lines: ["검증 집합 최고 1개", "(본문은 beam search로 설명)"] },
+      M: { s: "add", title: "Feedback Memory", lines: ["프롬프트를 개선한 피드백만 저장", "우선순위 갱신, 낮으면 잊음", "다시 꺼내 생성에 넣음"] },
+      X: { s: "add", title: "Exemplar Factory", lines: ["정답과 맞는 풀이 예시만 저장", "최적화 중: 우선순위×유사도로 뽑아 시험", "사용 시: 질문마다 상위 5개"] },
+      lab: { genEval: "후보 8개", evalSel: "검증 점수", evalA: "실패 사례", aGen: "피드백", loop: "LIAR 기준 7스텝에 최고점", mGen: "과거 피드백", loopM: "효과 있던 피드백", xEval: "질문별 예시" }
+    },
+    {
+      id: "metaspo", name: "MetaSPO", venue: "NeurIPS 2025 · KAIST", link: "https://arxiv.org/abs/2505.09666",
+      summary: "골격을 태스크별 user prompt를 고치는 안쪽 루프로 쓰고, 여러 태스크의 실패를 모아 공통 system prompt를 고치는 바깥 루프를 더했습니다.",
+      A: { s: "add", title: "실패 분석", lines: ["입력: 태스크별 오답 3개", "출력: 결함 + 개선 제안"] },
+      gen: { s: "chg", title: "user prompt 후보 생성", lines: ["입력: system prompt + 최고 user prompt", "+ 오답 3개 + 분석", "출력: 태스크당 후보 3개"] },
+      eval: { s: "base", title: "평가", lines: ["system + user prompt로 실행", "정답 기반 (정확도·F1·EM)"] },
+      sel: { s: "base", title: "선택", lines: ["상위 user prompt 3개 유지"] },
+      X: { s: "add", title: "바깥 루프: 공통 system prompt", lines: ["여러 소스 태스크의 오답 → 실패 분석", "system prompt 후보 9개", "평균이 현재보다 높을 때만 교체"] },
+      lab: { genEval: "user prompt 후보", evalSel: "정확도", evalA: "오답", aGen: "결함 + 제안", loop: "안쪽·바깥 루프를 번갈아 3회", xEval: "공통 system prompt 적용" }
+    },
+    {
+      id: "mars", name: "MARS", venue: "AAAI-26", link: "https://arxiv.org/abs/2503.16874",
+      summary: "골격 + 사전 계획(Planner) + 질문을 만들고 비판하는 Teacher·Critic. Critic은 태스크 출력이 아니라 Teacher의 질문을 비판합니다.",
+      P: { s: "add", title: "Planner (1회 실행)", lines: ["입력: 태스크 목표, 학습 예시 1개, 초기 프롬프트", "출력: 순서 있는 하위 목표"] },
+      A: { s: "add", tag: "추가 · 역할 다름", title: "Teacher + Critic", lines: ["반복마다 하위 목표 1→n을 차례로", "Teacher 질문 → Critic이 질문 방식 판정", "태스크 출력의 실패는 분석하지 않음"] },
+      gen: { s: "chg", title: "Student", lines: ["입력: 질문·비판 쌍, 이전 프롬프트", "하위 목표마다 프롬프트를 고쳐 씀", "반복의 마지막 프롬프트만 채점"] },
+      eval: { s: "chg", title: "Target", lines: ["프롬프트를 test 세트 전체에 실행", "정확도만 반환 (정지 판단용)"] },
+      sel: { s: "chg", title: "선택 없음", lines: ["마지막 반복의 프롬프트를 반환"] },
+      S: { s: "add", title: "정지 조건", lines: ["개선 폭 ≤ 0.01", "또는 최대 10회"] },
+      noEvalA: true,
+      lab: { pA: "하위 목표", aGen: "질문 + 비판", genEval: "프롬프트 1개", evalSel: "정확도", loop: "최대 10회", selS: "종료" }
+    },
+    {
+      id: "gepa", name: "GEPA", venue: "ICLR 2026 Oral", link: "https://arxiv.org/abs/2507.19457",
+      summary: "골격 + 텍스트 피드백을 내는 평가 + Pareto 후보 풀. 실패 분석을 따로 두지 않고, 생성 호출 하나가 귀인과 재작성을 함께 합니다.",
+      Aghost: "분리된 분석 없음 · 생성 호출에 통합", AghostCell: "생성에 통합",
+      eval: { s: "chg", title: "피드백 함수 μf", lines: ["입력: 실행 궤적", "출력: 점수 + 텍스트 피드백", "(오류 메시지, failed rubrics 등)"] },
+      gen: { s: "chg", title: "반성적 변이 (+ 선택: merge)", lines: ["입력: 부모 프롬프트 + 미니배치 입력·출력·피드백", "한 호출로 귀인 후 새 instruction", "merge: 다중 모듈 프로그램에서만"] },
+      sel: { s: "chg", title: "Pareto 선택", lines: ["미니배치에서 부모를 이겨야 통과", "예시별 최고 후보를 남김", "1위 횟수에 비례해 부모 추출"] },
+      M: { s: "add", title: "후보 풀 (Pareto 전선)", lines: ["받아들인 후보 전부 + 예시별 최고 기록", "부모를 뽑을 때만 지배된 후보 제외"] },
+      lab: { direct: "점수 + 텍스트 피드백", genEval: "변이 후보", evalSel: "점수", loop: "rollout 예산 1.8k–7k", mGen: "부모 후보", loopM: "전선 갱신" }
+    },
+    {
+      id: "jiyul", name: "지율 POC", venue: "사내 POC · 통화 요약 4태스크", self: true,
+      summary: "골격 + 정성 평가까지 내는 LLM judge + 근본 원인과 행동 정책을 쓰는 별도 분석 + 가드레일 보존 지시. 95점에 닿으면 멈춥니다.",
+      P: { s: "add", title: "보안 / 가드레일", lines: ["프롬프트에 포함된 고정 텍스트", "생성 단계에 보존을 지시"] },
+      eval: { s: "chg", title: "Eval 에이전트 (LLM judge)", lines: ["태스크 LLM: 한 줄·상세 요약, 키워드, AI 추천", "출력: 정량 점수 + 정성 5개 지표"] },
+      A: { s: "add", title: "Root Cause Analysis", lines: ["입력: 현재 프롬프트 + 정량·정성 평가", "출력: 근본 원인 + 행동 정책"] },
+      gen: { s: "chg", title: "Solution Generation", lines: ["입력: 프롬프트·가드레일·평가·원인과 정책", "출력: 후보 K개"] },
+      sel: { s: "base", tag: "확인 필요", tagKind: "warn", title: "선택", lines: ["K개 중 1개", "선택 기준과 데이터는 미확인"] },
+      S: { s: "add", title: "정지 조건", lines: ["judge 점수 ≥ 95이면 종료", "약 10회에 수렴 (보고)"] },
+      Mwarn: "확인 필요 · 이전 분석을 다음 반복에 넘기는가",
+      lab: { pGen: "보존 지시", evalA: "정량 + 정성 평가", aGen: "근본 원인 + 행동 정책", genEval: "후보 K개", evalSel: "judge 점수", loop: "95점 미만이면 반복", selS: "≥ 95" }
+    }
+  ];
+
+  // ---------- text measurement (estimate; Hangul is wide, Latin narrow) ----------
+  function cw(c, fs) {
+    if (/[ᄀ-ᇿ㄰-㆏가-힯一-鿿]/.test(c)) return fs * 0.94;
+    if (c === " ") return fs * 0.3;
+    if (/[A-Z0-9%#&@]/.test(c)) return fs * 0.64;
+    if (/[.,·:;'"()\[\]{}|\/\-]/.test(c)) return fs * 0.36;
+    if (/[≥≤→∇δμ×–]/.test(c)) return fs * 0.7;
+    return fs * 0.55;
+  }
+  function tw(s, fs) { var w = 0; for (var c of s) w += cw(c, fs); return w; }
+  function wrap(s, maxW, fs) {
+    var words = s.split(" "), lines = [], cur = "";
+    words.forEach(function (wd) {
+      var t = cur ? cur + " " + wd : wd;
+      if (tw(t, fs) <= maxW) { cur = t; return; }
+      if (cur) lines.push(cur);
+      if (tw(wd, fs) <= maxW) { cur = wd; return; }
+      var part = "";
+      for (var c of wd) { if (tw(part + c, fs) > maxW) { lines.push(part); part = c; } else part += c; }
+      cur = part;
+    });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+  // ---------- drawing primitives ----------
+  function tag(x, y, text, kind) {
+    var fs = 10.5, w = tw(text, fs) + 14;
+    return '<g class="tag tag-' + kind + '"><rect x="' + (x - w) + '" y="' + (y - 9) + '" width="' + w + '" height="18" rx="9"/>' +
+      '<text x="' + (x - w / 2) + '" y="' + (y + 4) + '" text-anchor="middle">' + esc(text) + '</text></g>';
+  }
+  function box(r, spec) {
+    var cls = spec.s === "add" ? "bx-add" : spec.s === "chg" ? "bx-chg" : "bx-base";
+    var pad = 11, maxW = r.w - pad * 2, fsT = 12.8, fs = 11.6, lh = 15.2, tl, bl;
+    for (var i = 0; i < 8; i++) {
+      tl = wrap(spec.title, maxW, fsT * 1.04);
+      bl = [];
+      spec.lines.forEach(function (l) { bl = bl.concat(wrap(l, maxW, fs)); });
+      var need = 12 + tl.length * (fsT + 3) + 5 + bl.length * lh;
+      if (need <= r.h - 4) break;
+      fsT -= 0.4; fs -= 0.45; lh -= 0.6;
+    }
+    var out = '<rect class="' + cls + '" x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="7"/>';
+    var y = r.y + 8 + fsT;
+    tl.forEach(function (l) { out += '<text class="t-title" x="' + (r.x + pad) + '" y="' + y + '" font-size="' + fsT.toFixed(1) + '">' + esc(l) + '</text>'; y += fsT + 3; });
+    y = y - fsT - 3 + 6 + fs;
+    bl.forEach(function (l) { out += '<text class="t-body" x="' + (r.x + pad) + '" y="' + y.toFixed(1) + '" font-size="' + fs.toFixed(1) + '">' + esc(l) + '</text>'; y += lh; });
+    var t = spec.tag || (spec.s === "add" ? "추가" : spec.s === "chg" ? "변경" : "");
+    var k = spec.tagKind || (spec.s === "add" ? "add" : "chg");
+    if (t) out += tag(r.x + r.w - 8, r.y, t, k);
+    return out;
+  }
+  function ghost(r, name, note, warn) {
+    var out = '<rect class="' + (warn ? "bx-ghost-warn" : "bx-ghost") + '" x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="7"/>';
+    var cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    if (note) {
+      out += '<text class="t-ghost" x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle">' + esc(name) + '</text>';
+      var nl = wrap(note, r.w - 20, 11);
+      nl.forEach(function (l, i) { out += '<text class="' + (warn ? "t-warn" : "t-ghost-note") + '" x="' + cx + '" y="' + (cy + 13 + i * 14) + '" text-anchor="middle">' + esc(l) + '</text>'; });
+    } else {
+      out += '<text class="t-ghost" x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle">' + esc(name) + '</text>';
+    }
+    return out;
+  }
+  function edge(pts, mid, cls) {
+    var d = "M" + pts.map(function (p) { return p[0] + " " + p[1]; }).join(" L");
+    return '<path class="' + (cls || "edge") + '" d="' + d + '" marker-end="url(#' + mid + ')"/>';
+  }
+  function label(x, y, text, anchor, maxW) {
+    if (!text) return "";
+    var lines = wrap(text, maxW || 100, 11), out = "";
+    lines.forEach(function (l, i) {
+      var yy = y - (lines.length - 1 - i) * 13;
+      out += '<text class="elabel" x="' + x + '" y="' + yy + '" text-anchor="' + (anchor || "middle") + '">' + esc(l) + '</text>';
+    });
+    return out;
+  }
+
+  function slotState(m, k) {
+    if (m[k]) return m[k].s;
+    return "ghost";
+  }
+
+  function diagram(m, idx) {
+    var mid = "ah" + idx, L = m.lab || {}, s = "";
+    s += '<defs><marker id="' + mid + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>';
+
+    var hasA = !!m.A, hasP = !!m.P, hasX = !!m.X, hasM = !!m.M, hasS = !!m.S;
+    // edges first so boxes sit on top
+    s += edge([[126, 260], [158, 260]], mid);
+    s += edge([[380, 260], [468, 260]], mid);
+    s += edge([[690, 260], [778, 260]], mid);
+    s += edge([[872, 320], [872, 345], [270, 345], [270, 322]], mid);
+    if (hasA && !m.noEvalA) s += edge([[560, 200], [560, 148]], mid);
+    if (hasA) s += edge([[350, 146], [350, 198]], mid);
+    if (m.lab && m.lab.direct) s += edge([[560, 200], [560, 170], [350, 170], [350, 198]], mid, "edge-direct");
+    if (hasP && m.lab.pA) s += edge([[300, 91], [328, 91]], mid);
+    if (hasP && m.lab.pGen) s += edge([[230, 146], [230, 198]], mid);
+    if (hasX) s += edge([[676, 146], [676, 198]], mid);
+    if (hasM) { s += edge([[190, 380], [190, 322]], mid); s += edge([[330, 345], [330, 378]], mid); }
+    if (hasS) s += edge([[930, 320], [930, 378]], mid);
+
+    // boxes
+    s += '<rect class="bx-start" x="16" y="240" width="110" height="40" rx="20"/><text class="t-body" x="71" y="264" text-anchor="middle" font-size="11.6">초기 프롬프트</text>';
+    s += box(G.gen, m.gen); s += box(G.eval, m.eval); s += box(G.sel, m.sel);
+    s += hasA ? box(G.A, m.A) : ghost(G.A, SLOT_NAME.A, m.Aghost, false);
+    s += hasP ? box(G.P, m.P) : ghost(G.P, SLOT_NAME.P);
+    s += hasX ? box(G.X, m.X) : ghost(G.X, SLOT_NAME.X);
+    s += hasM ? box(G.M, m.M) : ghost(G.M, SLOT_NAME.M, m.Mwarn, !!m.Mwarn);
+    s += hasS ? box(G.S, m.S) : ghost(G.S, SLOT_NAME.S);
+
+    // labels last so halos clear lines
+    s += label(424, 252, L.genEval, "middle", 82);
+    s += label(735, 252, L.evalSel, "middle", 82);
+    s += label(571, 349, L.loop, "middle", 300);
+    if (hasA && !m.noEvalA) s += label(552, 180, L.evalA, "end", 100);
+    if (hasA) s += label(342, 180, L.aGen, "end", 100);
+    if (L.direct) s += label(455, 164, L.direct, "middle", 200);
+    if (hasP && L.pGen) s += label(222, 180, L.pGen, "end", 90);
+    if (hasX) s += label(684, 180, L.xEval, "start", 92);
+    if (hasM) { s += label(182, 360, L.mGen, "end", 120); s += label(338, 372, L.loopM, "start", 120); }
+    if (hasS) s += label(922, 372, L.selS, "end", 80);
+
+    return '<svg class="diagram" viewBox="0 0 980 486" role="img" aria-label="' + esc(m.name + ": " + m.summary) + '">' + s + "</svg>";
+  }
+
+  // ---------- page assembly ----------
+  var rail = document.getElementById("rail"), host = document.getElementById("methods"), src = document.getElementById("sourceList");
+  var railHtml = '<li><a href="#matrix">한눈 비교</a></li>';
+  var secHtml = "", srcHtml = "";
+  METHODS.forEach(function (m, i) {
+    railHtml += '<li><a href="#' + m.id + '"' + (m.self ? ' class="self"' : "") + ">" + esc(m.name) + "</a></li>";
+    secHtml += '<section class="method" id="' + m.id + '"><div class="mhead"><h3>' + esc(m.name) + '</h3><span class="venue">' + esc(m.venue) + "</span>" +
+      (m.link ? '<a href="' + m.link + '" target="_blank" rel="noopener">원문</a>' : "") + "</div>" +
+      '<p class="summary">' + esc(m.summary) + "</p>" +
+      '<figure><div class="scroll">' + diagram(m, i) + "</div><figcaption>" +
+      (m.id === "skeleton" ? "점선 칸은 다른 방법들이 모듈을 붙이는 자리입니다. 실패 분석은 평가 결과를 받아 생성에 넘기고, 기억은 선택 결과를 쌓아 생성에 넘깁니다." :
+        m.id === "jiyul" ? "근거: 2026-10-20 통화 기록과 공유된 파이프라인 그림. 빨간 표시는 지율에게 확인할 부분입니다." :
+        "골격 대비 바뀐 곳만 색으로 표시했습니다. 화살표 이름은 그 경로로 넘어가는 내용입니다.") +
+      "</figcaption></figure></section>";
+    if (m.link) srcHtml += '<li><a href="' + m.link + '" target="_blank" rel="noopener">' + esc(m.name) + "</a> · " + esc(m.venue) + "</li>";
+  });
+  rail.innerHTML = railHtml; host.innerHTML = secHtml; src.innerHTML = srcHtml;
+
+  // matrix
+  var cols = [["A", "실패 분석"], ["P", "사전 입력"], ["X", "보조 모듈"], ["M", "기억"], ["S", "정지 조건"], ["gen", "생성"], ["eval", "평가"], ["sel", "선택"]];
+  var th = "<thead><tr><th>방법</th>" + cols.map(function (c) { return "<th>" + c[1] + "</th>"; }).join("") + "</tr></thead><tbody>";
+  METHODS.forEach(function (m) {
+    th += '<tr><td><a href="#' + m.id + '">' + esc(m.name) + "</a></td>";
+    cols.forEach(function (c) {
+      var k = c[0], v = m[k], cell;
+      if (k === "A" && !v && m.AghostCell) cell = '<span class="cell note">' + esc(m.AghostCell) + "</span>";
+      else if (k === "M" && !v && m.Mwarn) cell = '<span class="cell warn">확인 필요</span>';
+      else if (!v || v.s === "base") cell = (v && v.tagKind === "warn") ? '<span class="cell warn">확인 필요</span>' : '<span class="cell none">—</span>';
+      else if (v.s === "add") cell = '<span class="cell add">' + (v.tag ? esc(v.tag) : "추가") + "</span>";
+      else cell = '<span class="cell chg">변경</span>';
+      th += "<td>" + cell + "</td>";
+    });
+    th += "</tr>";
+  });
+  document.getElementById("matrixTable").innerHTML = th + "</tbody>";
+})();
+</script>

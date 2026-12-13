@@ -1,0 +1,1355 @@
+<title>APO 루프 재생기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: method tabs → schematic (same 980x486 geometry as the atlas) → transport bar → step panel + glossary side column → slot guide. */
+:root {
+  --bg: #f4f6f7; --surface: #ffffff; --fg: #1a2329; --muted: #5a6872; --line: #7f8e99; --rule: #d9dfe3;
+  --base-fill: #eaeef0; --base-stroke: #9ba8b2;
+  --add: #0b7466; --add-fill: #d8efea; --chg: #b0560c; --chg-fill: #fbeedd;
+  --warn: #b42318; --warn-fill: #fde7e4;
+  --live: #2457c5; --live-fill: #e3ebfb;
+  --code-bg: #f1f4f6;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101519; --surface: #172026; --fg: #e3e8eb; --muted: #9eabb4; --line: #8292a0; --rule: #2a353d;
+    --base-fill: #212b32; --base-stroke: #5f6e79; --add: #45c9b4; --add-fill: #12362f; --chg: #f2a25a; --chg-fill: #3a2814;
+    --warn: #ff8b7c; --warn-fill: #3d1d1a; --live: #7ea6ff; --live-fill: #1b2a4a; --code-bg: #111a20; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101519; --surface: #172026; --fg: #e3e8eb; --muted: #9eabb4; --line: #8292a0; --rule: #2a353d;
+  --base-fill: #212b32; --base-stroke: #5f6e79; --add: #45c9b4; --add-fill: #12362f; --chg: #f2a25a; --chg-fill: #3a2814;
+  --warn: #ff8b7c; --warn-fill: #3d1d1a; --live: #7ea6ff; --live-fill: #1b2a4a; --code-bg: #111a20; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px; }
+header h1 { font-size: 1.85rem; line-height: 1.25; margin: 0 0 6px; text-wrap: balance; letter-spacing: -0.01em; }
+header .stamp { font-family: var(--font-mono); font-size: 12px; color: var(--muted); letter-spacing: 0.04em; margin-bottom: 8px; }
+header .lede { color: var(--muted); max-width: 72ch; margin: 0; }
+.disclaimer { margin-top: 14px; display: inline-flex; gap: 8px; align-items: baseline; font-size: 13.5px; color: var(--warn); background: var(--warn-fill); border: 1px solid var(--warn); border-radius: 8px; padding: 6px 12px; }
+details.common { margin-top: 18px; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 16px; }
+details.common summary { cursor: pointer; font-weight: 600; }
+details.common .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; margin-top: 10px; }
+@media (max-width: 760px) { details.common .grid { grid-template-columns: minmax(0, 1fr); } }
+.tabs { display: flex; gap: 6px; overflow-x: auto; margin: 24px 0 12px; padding-bottom: 4px; scrollbar-width: thin; }
+.tabs button { flex: none; font: inherit; font-size: 13.5px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--fg); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+.tabs button.self { border-color: var(--warn); }
+.tabs button.self[aria-selected="true"] { background: var(--warn); border-color: var(--warn); }
+button:focus-visible, [tabindex]:focus-visible, select:focus-visible { outline: 2px solid var(--live); outline-offset: 2px; }
+.mhead { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.mhead h2 { margin: 0; font-size: 1.3rem; }
+.mhead .venue { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); }
+.mhead a { font-family: var(--font-mono); font-size: 12.5px; color: var(--add); }
+.msum { margin: 2px 0 10px; color: var(--muted); max-width: 80ch; }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; }
+.scroll { overflow-x: auto; padding: 8px 6px 2px; }
+svg.diagram { display: block; width: 100%; min-width: 760px; height: auto; color: var(--line); font-family: var(--font-body); }
+.transport { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-top: 1px solid var(--rule); }
+.transport button.ctl { font: inherit; font-size: 13.5px; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--fg); cursor: pointer; min-width: 44px; }
+.transport button.ctl.primary { background: var(--live); color: var(--surface); border-color: var(--live); min-width: 84px; }
+.transport label { font-size: 12.5px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+.transport select { font: inherit; font-size: 13px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--rule); background: var(--surface); color: var(--fg); }
+.dots { display: flex; gap: 4px; flex-wrap: wrap; flex: 1 1 260px; min-width: 0; }
+.dots button { width: 22px; height: 10px; border-radius: 3px; border: none; padding: 0; cursor: pointer; background: var(--base-stroke); opacity: 0.45; }
+.dots button.p1 { background: var(--live); } .dots button.p2 { background: var(--line); } .dots button.p3 { background: var(--chg); } .dots button.p4 { background: var(--add); }
+.dots button.cur { opacity: 1; outline: 2px solid var(--fg); outline-offset: 1px; }
+.dots button.done { opacity: 0.85; }
+.stepcount { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.below { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; margin-top: 14px; align-items: start; }
+@media (max-width: 860px) { .below { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 18px 16px; min-width: 0; }
+.phase { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; color: var(--surface); }
+.phase.p1 { background: var(--live); } .phase.p2 { background: var(--line); } .phase.p3 { background: var(--chg); } .phase.p4 { background: var(--add); }
+.iter { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); margin-left: 8px; }
+.panel h3 { margin: 8px 0 8px; font-size: 1.12rem; text-wrap: balance; }
+.blk { margin: 10px 0 0; }
+.blk .lbl { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; margin-bottom: 3px; }
+.blk p { margin: 0; }
+.blk pre { margin: 0; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; font-family: var(--font-mono), var(--font-body); font-size: 13px; line-height: 1.55; background: var(--code-bg); border: 1px solid var(--rule); border-radius: 6px; padding: 9px 12px; }
+.blk ul { margin: 0; padding-left: 20px; }
+.blk li { margin: 2px 0; }
+.tblw { overflow-x: auto; }
+.blk table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.blk th, .blk td { border-bottom: 1px solid var(--rule); padding: 5px 8px; text-align: left; vertical-align: top; }
+.blk th { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.blk td.num { font-family: var(--font-mono); white-space: nowrap; }
+.note { font-size: 13px; color: var(--muted); border-left: 3px solid var(--rule); padding-left: 10px; }
+.warnb { font-size: 13px; color: var(--warn); background: var(--warn-fill); border-radius: 6px; padding: 6px 10px; }
+.ok { color: var(--add); font-weight: 600; } .ng { color: var(--warn); font-weight: 600; }
+button.term { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: help; border-bottom: 1.5px dotted var(--live); }
+button.term:hover { color: var(--live); }
+.side h4 { margin: 0 0 6px; font-size: 0.98rem; }
+.side .hint { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; }
+.side dl { margin: 0; display: grid; gap: 10px; }
+.side dt { font-weight: 600; font-size: 13.5px; }
+.side dd { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.side .entry { padding: 6px 8px; border-radius: 6px; }
+.side .entry.flash { background: var(--live-fill); }
+.slotguide { margin-top: 36px; }
+.slotguide h2 { font-size: 1.15rem; margin: 0 0 4px; }
+.slotguide .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; }
+.slotguide .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; }
+.slotguide .card b { display: block; margin-bottom: 2px; }
+.slotguide .card span { font-size: 13px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 12.5px; color: var(--muted); padding: 8px 14px 0; }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.sw { width: 22px; height: 13px; border-radius: 3px; border: 1.5px solid var(--base-stroke); background: var(--base-fill); }
+.sw.add { background: var(--add-fill); border-color: var(--add); } .sw.chg { border-color: var(--chg); border-width: 2px; } .sw.ghost { background: transparent; border-style: dashed; } .sw.live { background: transparent; border-color: var(--live); border-width: 2.5px; }
+.pop { position: fixed; z-index: 50; max-width: min(340px, calc(100vw - 32px)); background: var(--surface); color: var(--fg); border: 1px solid var(--live); border-radius: 8px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.18); font-size: 13.5px; }
+.pop b { display: block; margin-bottom: 3px; }
+.pop .src { margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+details.intro { margin: 4px 0 14px; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 16px 12px; }
+details.intro > summary { cursor: pointer; font-weight: 600; }
+.introgrid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px 24px; margin-top: 10px; }
+@media (max-width: 860px) { .introgrid { grid-template-columns: minmax(0, 1fr); } }
+.introgrid h3 { font-size: 0.98rem; margin: 0 0 6px; }
+.introgrid ol { margin: 0; padding-left: 20px; }
+.introgrid li { margin: 0 0 8px; font-size: 14px; }
+.introgrid li b { display: block; }
+.introgrid p { margin: 0 0 10px; font-size: 14px; }
+q.orig { font-family: var(--font-body); font-style: italic; color: var(--add); quotes: "\201C" "\201D"; }
+dl.io { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; margin: 0 0 2px; }
+dl.io > div { background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 9px; min-width: 0; }
+dl.io dt { font-size: 11.5px; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; }
+dl.io dd { margin: 1px 0 0; font-size: 13px; }
+/* schematic */
+.bx-base { fill: var(--base-fill); stroke: var(--base-stroke); stroke-width: 1.2; }
+.bx-add { fill: var(--add-fill); stroke: var(--add); stroke-width: 2; }
+.bx-chg { fill: var(--base-fill); stroke: var(--chg); stroke-width: 2.4; }
+.bx-ghost { fill: none; stroke: var(--base-stroke); stroke-width: 1.1; stroke-dasharray: 5 4; }
+.bx-ghost-warn { fill: var(--warn-fill); stroke: var(--warn); stroke-width: 1.3; stroke-dasharray: 5 4; }
+.bx-start { fill: var(--surface); stroke: var(--base-stroke); stroke-width: 1.2; }
+.slot { cursor: pointer; }
+.slot .halo { fill: none; stroke: var(--live); stroke-width: 3.5; opacity: 0; }
+.slot.on .halo { opacity: 1; }
+.slot.on .halo-fill { opacity: 1; }
+.halo-fill { fill: var(--live-fill); opacity: 0; }
+.slot:focus { outline: none; } .slot:focus-visible .halo { opacity: 1; stroke-dasharray: 4 3; }
+.t-title { fill: var(--fg); font-weight: 600; }
+.t-body { fill: var(--fg); }
+.t-ghost { fill: var(--muted); font-size: 11.5px; }
+.t-ghost-note { fill: var(--muted); font-size: 11px; }
+.t-warn { fill: var(--warn); font-size: 11px; font-weight: 600; }
+.edge { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.edge-direct { fill: none; stroke: var(--chg); stroke-width: 1.8; }
+.edge-hidden { fill: none; stroke: none; }
+.edge.on, .edge-direct.on { stroke: var(--live); stroke-width: 2.6; }
+.elabel { fill: var(--muted); font-size: 11px; stroke: var(--surface); stroke-width: 4px; paint-order: stroke; stroke-linejoin: round; }
+.tag rect { rx: 9; } .tag-add rect { fill: var(--add); } .tag-chg rect { fill: var(--chg); } .tag-warn rect { fill: var(--warn); }
+.tag text { fill: var(--surface); font-size: 10.5px; font-weight: 600; }
+.tok circle { fill: var(--live); stroke: var(--surface); stroke-width: 2; }
+.tok rect { fill: var(--live); }
+.tok text { fill: var(--surface); font-size: 11px; font-weight: 600; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="stamp">2026-10-20 · 함지율 POC 검토 자료 · 「APO 골격 비교」의 재생판</div>
+    <h1>APO 루프 재생기</h1>
+    <p class="lede">같은 초기 프롬프트 하나가 각 방법의 루프를 따라 최종 프롬프트가 될 때까지 어떻게 흘러가는지 단계별로 재생합니다. 첫 반복과 마지막 반복은 자세히, 중간 반복은 점수와 변화만 압축해 보여 줍니다. 밑줄 친 용어를 누르면 뜻이 나오고, 그림의 칸을 누르면 그 칸이 하는 일이 나옵니다.</p>
+    <div class="disclaimer" role="note">모든 프롬프트, 모델 출력, 점수는 설명을 위해 직접 쓴 예시입니다. 실제 실행 결과나 방법 간 성능 비교가 아닙니다.</div>
+    <details class="common" id="commonEx">
+      <summary>공통 예시: 영화 리뷰 감성 분석</summary>
+      <div class="grid">
+        <div class="blk">
+          <div class="lbl">초기 프롬프트 (모든 방법이 같은 문장에서 시작)</div>
+          <pre>다음 영화 리뷰의 감성을 분류하세요.</pre>
+          <p class="note" style="margin-top:8px">태스크: 리뷰가 긍정인지 부정인지 판단. 채점: 답이 정확히 '긍정' 또는 '부정'이고 정답과 같으면 정답. 레이블 붙은 리뷰 50개, 검증 리뷰 50개(예시 값). 초기 프롬프트의 학습 정확도는 68%로 둡니다.</p>
+        </div>
+        <div class="blk tblw">
+          <div class="lbl">대표 리뷰 5개와 초기 프롬프트의 답</div>
+          <table>
+            <thead><tr><th>#</th><th>리뷰</th><th>정답</th><th>초기 답</th></tr></thead>
+            <tbody>
+              <tr><td>R1</td><td>배우들 연기는 좋았지만 두 시간 내내 지루했다.</td><td>부정</td><td class="ng">"긍정과 부정이 섞여 있습니다." ✗ 형식</td></tr>
+              <tr><td>R2</td><td>기대 안 했는데 끝까지 몰입해서 봤다.</td><td>긍정</td><td class="ok">긍정 ✓</td></tr>
+              <tr><td>R3</td><td>이걸 명작이라고 부르다니, 참 대단하네.</td><td>부정</td><td class="ng">긍정 ✗ 반어</td></tr>
+              <tr><td>R4</td><td>초반은 느리지만 결말이 모든 걸 보상한다.</td><td>긍정</td><td class="ng">부정 ✗ 전환 표현</td></tr>
+              <tr><td>R5</td><td>다시는 극장에서 보고 싶지 않다.</td><td>부정</td><td class="ok">부정 ✓</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="방법 선택" id="tabs"></div>
+
+  <div class="mhead"><h2 id="mName"></h2><span class="venue" id="mVenue"></span><a id="mLink" target="_blank" rel="noopener">원문</a></div>
+  <p class="msum" id="mSum"></p>
+  <details class="intro" id="mIntro" open>
+    <summary>이 논문의 동기와 읽는 법</summary>
+    <div class="introgrid">
+      <section><h3>원문이 말하는 동기</h3><ol id="introFlow"></ol></section>
+      <section><h3>어떻게 받아들일까</h3><div id="introRead"></div></section>
+    </div>
+    <p class="note" id="introSrc"></p>
+    <p class="note">영어 인용은 원문 그대로이고, 나머지는 풀어 쓴 설명입니다. '어떻게 받아들일까'는 이 자료를 만든 쪽의 해석입니다.</p>
+  </details>
+
+  <figure>
+    <div class="legend" aria-label="범례">
+      <span><i class="sw"></i>골격 그대로</span><span><i class="sw chg"></i>역할이 바뀐 칸</span><span><i class="sw add"></i>추가된 칸</span><span><i class="sw ghost"></i>빈 슬롯</span><span><i class="sw live"></i>지금 일하는 칸</span>
+    </div>
+    <div class="scroll"><div id="diagramHost"></div></div>
+    <div class="transport">
+      <button class="ctl" id="btnPrev" aria-label="이전 단계">◀ 이전</button>
+      <button class="ctl primary" id="btnPlay">▶ 재생</button>
+      <button class="ctl" id="btnNext" aria-label="다음 단계">다음 ▶</button>
+      <label for="speed">속도
+        <select id="speed"><option value="0.6">느리게</option><option value="1" selected>보통</option><option value="1.8">빠르게</option></select>
+      </label>
+      <div class="dots" id="dots" aria-label="단계 이동"></div>
+      <span class="stepcount" id="stepCount"></span>
+    </div>
+  </figure>
+
+  <div class="below">
+    <article class="panel" id="stepPanel" aria-live="polite"></article>
+    <aside class="panel side">
+      <h4 id="glossTitle">용어</h4>
+      <p class="hint">이 방법이 쓰는 고유 용어입니다. 본문에서 밑줄 친 용어를 누르면 해당 항목이 강조됩니다.</p>
+      <dl id="gloss"></dl>
+    </aside>
+  </div>
+
+  <section class="slotguide" aria-labelledby="sgTitle">
+    <h2 id="sgTitle">슬롯 안내</h2>
+    <p class="note">모든 그림은 같은 자리에 같은 칸을 둡니다. 각 칸이 무슨 일을 하는지 쉽게 정리했습니다. 그림에서 칸을 눌러도 같은 설명이 나옵니다.</p>
+    <div class="grid" id="slotGuide"></div>
+  </section>
+</div>
+
+<div class="pop" id="pop" hidden role="dialog" aria-modal="false"></div>
+
+<script>
+(function () {
+  "use strict";
+  // ---------------- geometry (same as the atlas) ----------------
+  var G = {
+    start: { x: 16, y: 240, w: 110, h: 40 },
+    gen: { x: 160, y: 200, w: 220, h: 120 }, eval: { x: 470, y: 200, w: 220, h: 120 }, sel: { x: 780, y: 200, w: 184, h: 120 },
+    A: { x: 330, y: 36, w: 290, h: 110 }, P: { x: 16, y: 36, w: 284, h: 110 }, X: { x: 660, y: 36, w: 304, h: 110 },
+    M: { x: 160, y: 380, w: 220, h: 90 }, S: { x: 780, y: 380, w: 184, h: 90 }
+  };
+  var E = {
+    sg: [[126, 260], [158, 260]], ge: [[380, 260], [468, 260]], es: [[690, 260], [778, 260]],
+    loop: [[872, 320], [872, 345], [270, 345], [270, 322]],
+    ea: [[560, 200], [560, 148]], ag: [[350, 146], [350, 198]], direct: [[560, 200], [560, 170], [350, 170], [350, 198]],
+    pa: [[300, 91], [328, 91]], pg: [[230, 146], [230, 198]], xe: [[676, 146], [676, 198]],
+    mg: [[190, 380], [190, 322]], lm: [[330, 345], [330, 378]], ss: [[930, 320], [930, 378]],
+    sm: [[872, 320], [872, 345], [330, 345], [330, 378]], ex: [[676, 200], [676, 148]], gm: [[190, 322], [190, 378]]
+  };
+  var HIDDEN = { sm: 1, ex: 1, gm: 1 };
+
+  var SLOTS = {
+    start: { n: "초기 프롬프트", d: "사람이 처음 써 준 지시문입니다. 이 페이지의 모든 방법은 같은 문장에서 출발합니다." },
+    gen: { n: "후보 생성", d: "지금 프롬프트를 고쳐 쓴 새 버전(후보)을 만드는 칸입니다. 보통 LLM이 고쳐 씁니다." },
+    eval: { n: "평가", d: "후보를 실제 리뷰에 돌려 보고 얼마나 잘했는지 점수를 매기는 칸입니다." },
+    sel: { n: "선택", d: "점수를 보고 다음 반복에 쓸 프롬프트를 고르는 칸입니다." },
+    A: { n: "실패 분석", d: "틀린 사례를 보고 '왜 틀렸는지', 때로는 '어떻게 고칠지'까지 글로 정리해 후보 생성 칸에 넘기는 칸입니다." },
+    P: { n: "사전 입력", d: "반복이 시작되기 전에 정해 두고 계속 참고하는 것입니다. 계획이나 꼭 지켜야 할 규칙이 여기에 옵니다." },
+    X: { n: "보조 모듈", d: "골격 바깥에 붙는 장치입니다. 프롬프트에 붙일 예시 모음, 골격을 감싸는 더 큰 바깥 루프, 주 루프가 끝난 뒤 따로 도는 최적화 단계가 여기에 옵니다." },
+    M: { n: "기억", d: "이전 반복의 결과를 쌓아 두었다가, 다음 후보 생성 때 다시 보여 주거나 다음에 고칠 부모 후보를 공급하는 칸입니다." },
+    S: { n: "정지 조건", d: "언제 멈출지 정하는 규칙입니다. 비어 있으면 정해진 횟수(예산)만큼 돌고 멈춥니다." }
+  };
+  var SLOT_GHOST = { A: "실패 분석 슬롯", P: "사전 입력 슬롯", X: "보조 모듈 슬롯", M: "기억 슬롯", S: "정지 조건 슬롯" };
+
+  // ---------------- glossary ----------------
+  var T = {
+    k_cand: ["후보", "지금 프롬프트를 고쳐 쓴 새 버전들입니다. 여러 개를 만들어 점수로 비교합니다."],
+    k_budget: ["예산", "몇 번 반복할지, 모델을 몇 번 부를지 미리 정한 한도입니다. 정지 조건이 없으면 예산이 끝날 때 멈춥니다."],
+    k_train: ["레이블 붙은 리뷰", "사람이 정답 레이블(긍정/부정)을 미리 붙여 둔 리뷰, 즉 (x, y) 쌍의 모음입니다. 태스크 LLM에는 리뷰 x만 넣고, 출력을 y와 비교해 점수를 매깁니다. 논문들은 이를 train split(학습 데이터)이라고 부르지만 모델을 학습시키는 데 쓰는 것이 아니라 프롬프트를 채점하는 데 씁니다. 최종 성능을 확인하는 test 리뷰와는 따로 둡니다."],
+    k_best: ["지금까지의 최고", "반복 중 본 프롬프트 가운데 점수가 가장 높았던 것입니다. 마지막 반복의 프롬프트와 다를 수 있습니다."],
+
+    o_meta: ["메타프롬프트", "최적화 LLM에게 주는 '새 프롬프트를 써 달라는 프롬프트'입니다. 과거 시도와 점수, 문제 예시, 작성 규칙이 들어갑니다."],
+    o_traj: ["최적화 궤적 (optimization trajectory)", "지금까지 시도한 프롬프트와 점수의 목록입니다. 수치 최적화에서 최적화기가 지나온 점들의 기록을 부르는 말을 빌려 왔습니다. 다만 메타프롬프트에는 시간순이 아니라 점수 오름차순으로, 상위 20개만 들어가므로 실체는 '점수가 붙은 시도 순위표'에 가깝습니다. 모든 시도를 기록하고, 메타프롬프트에는 점수 상위 20개만 넣습니다. 궤적에는 오답 사례나 실패 이유가 들어가지 않습니다."],
+    o_asc: ["오름차순 정렬", "점수가 낮은 것부터 높은 것 순으로 나열해, 가장 좋은 지시문이 궤적 목록의 맨 끝에 옵니다. 논문 실험에서 이 순서가 더 좋았고, 논문은 그 이유를 모델이 끝부분에 더 끌리는 경향(recency bias)이라는 가설로 설명합니다."],
+    o_temp: ["temperature", "생성의 무작위성입니다. 높을수록 다양한 후보가 나오고(탐색), 낮을수록 비슷한 후보가 나옵니다(활용). OPRO 기본값은 1.0입니다."],
+    o_ee: ["탐색과 활용", "새 방향을 시도하는 것(탐색)과 잘 되는 방향을 다듬는 것(활용)의 균형입니다. OPRO는 이 균형을 temperature로 조절합니다(기본 1.0). 스텝당 후보를 8개씩 만드는 것은 최적화를 안정시키기 위한 별도 설정입니다."],
+    o_metains: ["작성 규칙 (meta-instructions)", "메타프롬프트 안에서 optimizer LLM에게 목표와 정보 사용법을 알려 주는 지시입니다. 예: '위 지시문들과 다르면서 정확도가 더 높은 새 지시문을 써라'. 논문은 원하는 성질(간결함 등)을 여기에 적어 결과를 느슨하게 규제할 수 있다고 설명합니다."],
+    o_scorer: ["scorer와 최적화 LLM", "프롬프트를 실제로 실행해 채점받는 모델(scorer)과 새 프롬프트를 쓰는 모델(optimizer)을 따로 둡니다."],
+
+    p_grad: ["textual gradient (∇)", "숫자 기울기 대신 '프롬프트가 왜 틀렸는지'를 글로 쓴 것입니다. ProTeGi의 ∇ 프롬프트는 실패 이유만 쓰고, 고치는 방법은 쓰지 않습니다."],
+    p_mb: ["미니배치", "전체 데이터 대신 무작위로 뽑은 일부입니다(논문 설정 64개). ∇는 그 오답 중 4개씩 묶어 봅니다. 매번 다른 오답을 보게 됩니다."],
+    p_delta: ["수정 δ", "gradient(실패 이유)와 같은 오답 예시를 받아 프롬프트를 실제로 고쳐 쓰는 단계입니다."],
+    p_mc: ["MC 의역 (Monte Carlo)", "고친 프롬프트를 뜻은 같게, 표현만 다르게 바꿔 써서 후보를 늘리는 것입니다. 주변을 넓게 살펴보는 효과가 있습니다."],
+    p_expand: ["확장 (expansion)", "현재 프롬프트 하나에서 새 후보를 여러 개 만드는 단계 전체입니다. 미니배치 오답 수집 → ∇로 이유 쓰기 → δ로 고치기 → MC 의역으로 늘리기 순서입니다. 이렇게 만든 후보 중 몇 개를 고르는 단계는 선택(selection)이라고 따로 부릅니다."],
+    p_beam: ["beam search", "매 단계 가장 좋은 후보 몇 개(논문 설정 4개)만 남기고, 다음 단계에서 그 각각을 다시 확장하는 탐색 방식입니다."],
+    p_bandit: ["bandit 선택 (UCB)", "후보를 모두 끝까지 채점하면 비싸므로, 조금씩 평가하면서 유망해 보이는 후보에 평가 기회를 더 주는 방법입니다. 여러 대의 슬롯머신 중 좋은 기계를 찾는 문제에서 온 이름입니다. UCB는 '지금 점수 + 아직 덜 시험해 본 만큼의 가산점'이 큰 후보를 먼저 시험합니다. 논문 실험에서는 UCB 계열이 좋았지만, 공식 코드의 기본값은 모든 후보를 같은 수의 표본으로 평가하는 방식(bf)입니다."],
+
+    t_var: ["변수 (Variable)", "최적화 대상 텍스트입니다. 여기서는 system prompt입니다. 역할 설명(role description)을 붙여 무엇을 고치는지 알립니다."],
+    t_loss: ["loss (평가 함수)", "TextGrad의 손실은 숫자가 아니라 텍스트를 내는 평가입니다. LLM 평가문일 수도 있지만, 논문의 프롬프트 최적화 실험에서는 정답 여부(0/1)를 내는 문자열 일치(Object Counting·GSM8K) 또는 LLM 판정(Word Sorting)이었습니다. 출력에 대한 비판 글은 다음 역전파 단계에서 생깁니다."],
+    t_back: ["역전파 (backward)", "평가 결과에서 거슬러 올라가는 과정입니다. 먼저 평가 결과를 보고 출력에 대한 비판을 쓰고, 그 비판을 다시 '입력 변수(프롬프트)를 어떻게 고쳐야 하는지'로 옮깁니다. 리뷰마다 따로 호출합니다."],
+    t_engine: ["역전파 엔진 (backward engine)", "역전파 단계에서 피드백(gradient)을 쓰는 LLM입니다. 논문의 프롬프트 최적화 실험에서는 gpt-4o였고, 태스크를 푸는 모델(gpt-3.5-turbo)보다 강한 모델을 씁니다. 새 변수를 직접 쓰지 말라고 지시받으며, 고쳐 쓰는 일은 TGD 옵티마이저가 맡습니다."],
+    t_grad: ["textual gradient (∇LLM)", "역전파의 결과입니다. TextGrad에서는 '어떻게 개선할지'를 설명하는 처방형 글입니다."],
+    t_step: ["TGD.step", "Textual Gradient Descent의 한 걸음입니다. gradient를 반영해 변수를 다시 씁니다. PyTorch의 optimizer.step()에 해당합니다."],
+    t_val: ["검증 기반 되돌리기", "새 프롬프트의 검증 정확도가 이전보다 낮으면 이전 프롬프트로 되돌립니다. 논문은 '오르면 채택'이라고 쓰지만 공식 코드는 '떨어질 때만 되돌림'이라, 같으면 새 프롬프트를 유지합니다."],
+
+    c_crit: ["critique-suggestion", "출력을 정답과 비교해 '무엇이 다른지(비판)'와 '프롬프트를 어떻게 고칠지(제안)'를 함께 쓰는 단계입니다. 한 번의 CoT 호출로 합니다."],
+    c_aspect: ["측면 (aspect)", "비교의 기준입니다. 미리 정하지 않고 critic이 매번 스스로 찾습니다. 원래 요약 태스크에서는 단어 수, 문장 수, 문체, 정밀도, 재현율 같은 것이 나옵니다."],
+    c_recep: ["receptive optimizer", "비판과 제안을 받아들이도록 만든 최적화 LLM입니다. OPRO식 (프롬프트, 점수) 궤적에 비판·제안 이력과 입력·출력 예시 2개를 더해 봅니다."],
+    c_hist: ["궤적 + 비판 이력", "상위 프롬프트와 점수에 더해, 각 프롬프트가 받은 비판과 제안까지 쌓아 두고 다음 생성에 보여 줍니다."],
+    c_dev: ["dev 선택", "학습 데이터와 따로 둔 dev 집합으로 평가하고(요약 설정은 5스텝마다, 일부 태스크는 매 스텝), 최종 프롬프트를 dev 점수로 고릅니다."],
+    c_ast: ["AST (접미사 튜닝)", "주 루프가 끝난 뒤, 이미 좋은 본 프롬프트는 고정하고 뒤에 붙는 짧은 문장(suffix)만 최적화하는 확장입니다. 기존 지표(ROUGE)와 새 지표(사실성, AlignScore)의 평균 순위로 후보를 채점해, 사실성을 올리면서 ROUGE 하락을 막습니다."],
+
+    w_mut: ["변이 (mutate)", "미리 정해 둔 '사고 방식'(단계적으로, 단순하게, 비판적으로 등)을 적용해 프롬프트 변형을 만드는 단계입니다. 논문 설정은 라운드당 사고 방식 3개 × 변이 3회이고, 공식 코드는 사고 방식 여러 개를 한 호출에 주고 섞어 쓰게 합니다."],
+    w_style: ["사고 방식 (thinking styles)", "'문제를 어떻게 단순하게 만들 수 있을까?', '단계적으로 생각하자' 같은 미리 정해 둔 사고 습관 목록입니다. PromptBreeder에서 가져왔고, 변이 단계에서 지시문을 다양한 방향으로 바꾸는 재료로 씁니다."],
+    w_score: ["채점 (scoring)", "적은 예시(미니배치 5개)로 빠르게 점수를 매깁니다. F1 같은 지표나 LLM 평가자 모두 쓸 수 있습니다."],
+    w_crit: ["Critique", "최선 프롬프트가 맞힌 예시와 틀린 예시를 보고 '프롬프트를 어떻게 개선할지' 피드백을 씁니다(논문). 공식 코드는 점수에 따라 '틀린 예시 → 실패 이유'와 '맞힌 예시 → 개선 제안' 중 하나만 씁니다."],
+    w_syn: ["Synthesize", "Critique의 피드백을 반영해 최선 프롬프트를 고쳐 씁니다."],
+    w_ex: ["예시 최적화", "프롬프트가 틀리는 학습 예시를 골라 시작하고, Critique·Synthesize로 예시를 고치거나 새로 합성하며 지시문과 번갈아 최적화합니다."],
+    w_cot: ["추론 체인", "예시마다 '왜 그 답인지' 단계별 설명을 붙입니다. 논문 실험에서 이것을 빼면 GSM8K 성능이 크게 떨어졌습니다."],
+
+    e_refl: ["예시 기반 반성", "틀린 사례 중 대표적인 것을 골라 단계별 풀이를 쓰게 하고, 프롬프트가 왜 실패했는지 피드백을 쓰게 합니다. 논문 그림의 메타프롬프트는 이유만 묻지만, 본문은 피드백에 수정 제안도 담긴다고 설명합니다. 풀이가 달린 예시는 Exemplar Factory로 갑니다."],
+    e_fm: ["Feedback Memory", "실제로 프롬프트를 개선한 피드백만 저장해 두고, 우선순위가 높은 피드백일수록 더 자주 주기적으로 꺼내 생성에 넣는 기억 장치입니다."],
+    e_prio: ["우선순위와 잊기", "피드백마다 점수를 두고, 다시 썼을 때 도움이 되면 올리고 아니면 내립니다(지수이동평균). 기준 아래로 내려가면 지웁니다. 비슷한 새 피드백은 중복으로 걸러냅니다."],
+    e_ef: ["Exemplar Factory", "정답과 맞는 풀이 예시만 모아 두는 저장소입니다. 예시에도 우선순위가 있어, 최적화 중에는 우선순위×유사도에 따라 5개를 뽑아 붙여 보고 도움이 되면 올리고 아니면 내리며, 낮으면 지웁니다. 실제 사용할 때는 질문마다 우선순위×유사도가 가장 높은 예시 5개를 붙입니다."],
+
+    m_sys: ["system prompt와 user prompt", "system prompt는 모든 대화에 깔리는 공통 지시이고, user prompt는 태스크마다 붙는 구체적인 지시입니다."],
+    m_bi: ["이중 루프 (bilevel)", "안쪽 루프가 태스크별 user prompt를 고치고, 바깥 루프가 그 결과를 모아 공통 system prompt를 고칩니다. 둘을 번갈아 돌립니다."],
+    m_meta: ["메타러닝", "여러 태스크를 거치며 '새 태스크에도 잘 통하는 것'을 배우는 방식입니다. MetaSPO에서는 그 대상이 system prompt입니다."],
+    m_src: ["소스 태스크", "최적화에 쓰는 태스크들입니다. 같은 도메인(여기서는 리뷰)에 속한 여러 태스크를 씁니다."],
+    m_unseen: ["처음 보는 태스크", "최적화에 쓰지 않은 태스크입니다. MetaSPO는 이런 태스크에서도 system prompt가 통하는지를 성공 기준으로 봅니다."],
+
+    g_mu: ["피드백 함수 μf", "점수와 함께 '왜 그 점수인지'를 텍스트로 돌려주는 평가 함수입니다. 오류 메시지나 어긴 rubric 같은 내용을 담습니다."],
+    g_trace: ["실행 궤적 (trace)", "프롬프트로 실행했을 때의 입력, 출력, 중간 추론 기록입니다."],
+    g_refl: ["반성적 변이", "반성 LM이 한 번의 호출로 미니배치의 입력·출력·피드백을 읽고, 성공과 실패를 프롬프트의 어느 부분 탓인지 따진 뒤(귀인) 새 instruction을 씁니다. 분석과 재작성을 나누지 않습니다. 공식 메타프롬프트는 귀인을 명시적으로 지시하지 않으므로, 귀인은 호출 안에서 암묵적으로 일어납니다."],
+    g_split: ["피드백용 세트와 검증(Pareto) 세트", "GEPA는 레이블 붙은 데이터를 둘로 나눕니다. 피드백용 세트(D_feedback)에서는 미니배치를 뽑아 실행 기록과 피드백을 얻어 고칠 거리를 찾고, 검증 세트(D_pareto)에서는 후보를 예시별로 채점해 Pareto 전선과 최종 선택에 씁니다."],
+    g_acc: ["미니배치 수용 검사", "새 후보가 같은 소수 예시에서 부모보다 나아야 전체 검증으로 넘어갑니다. 비용을 아끼는 관문입니다."],
+    g_pareto: ["Pareto 전선", "예시마다 최고 점수를 낸 후보들의 모음입니다. 평균은 낮아도 어떤 예시에서 1등인 후보를 살려 둬서 다양성을 지킵니다. 후보 풀은 받아들인 후보를 모두 유지하고, 부모를 뽑을 때만 지배된 후보를 빼고 1등을 한 예시 수에 비례해 뽑습니다."],
+    g_merge: ["merge", "선택 옵션(GEPA+Merge)입니다. 공통 조상에서 서로 다른 모듈을 고친 두 후보를 찾아, 모듈을 통째로 골라 합칩니다. 여러 모듈로 된 프로그램에서만 의미가 있고, 프롬프트가 하나뿐이면 일어나지 않습니다. 기본값은 구현마다 다릅니다(gepa 라이브러리는 끔, DSPy는 켬)."],
+    g_roll: ["rollout", "프롬프트로 태스크를 한 번 실행하는 것입니다. GEPA는 예산을 rollout 수로 셉니다."],
+
+    r_plan: ["Planner", "루프 시작 전에 한 번만 실행되어, 최적화 목표를 순서 있는 하위 목표로 쪼갭니다."],
+    r_sub: ["하위 목표", "개선 주제의 순서 있는 목록입니다. 반복 중에는 바뀌지 않고, 매 반복마다 1번부터 끝까지 차례로 다시 다룹니다."],
+    r_teach: ["Teacher (소크라테스식 질문)", "답을 직접 주지 않고, 질문으로 Student가 스스로 고치게 유도합니다. 라운드마다 질문 2개를 던집니다."],
+    r_critic: ["Critic (MARS)", "Teacher의 질문 묶음이 소크라테스식 질문 방식(명확성, 관련성, 일관성)에 맞는지 한 번에 True/False로 판정하고, False면 제안을 줍니다. Teacher는 단계당 한 번만 고쳐 씁니다. 하위 목표나 태스크 출력은 보지 않습니다."],
+    r_student: ["Student", "질문과 비판을 보고 프롬프트를 새로 씁니다(논문 식 기준). 하위 목표마다 한 번씩 고치므로 반복 하나에 중간 프롬프트가 여러 개 나오고, 마지막 것만 채점됩니다. 공식 코드에서는 Critic 문구 대신 Critic을 반영해 다시 쓴 질문만 Student에 전달됩니다."],
+    r_target: ["Target", "프롬프트를 test 세트 전체에 실행해 점수(보상)만 돌려줍니다. 이 점수는 정지 판단에만 쓰이고 다른 에이전트에게 전달되지 않습니다. 학습/평가 분리를 지키는 기본 골격과 다른 점입니다."],
+    r_last: ["마지막 프롬프트 반환", "논문의 알고리즘 1은 최고 점수가 아니라 마지막 반복의 프롬프트를 반환합니다. 공식 코드는 최종 프롬프트를 따로 정하지 않고 test 정확도가 가장 높은 프롬프트를 출력하며, 부록의 보고 프롬프트도 '최적' 프롬프트입니다."],
+
+    j_judge: ["LLM judge (Eval 에이전트)", "정답 레이블 대신 LLM이 출력의 품질을 점수와 글로 평가합니다. 사내 EvalOps는 여러 회사 모델이 3라운드로 교차 평가하지만, POC는 LLM 하나로 1라운드만 썼습니다."],
+    j_quant: ["정량·정성 평가", "정량은 0–100점, 정성은 지표별 코멘트입니다. 실제 POC는 요약용 5개 지표(명확성, 간결성 등)를 썼고, 여기서는 감성 분석용으로 바꾼 예시입니다."],
+    j_rca: ["Root Cause Analysis", "평가 결과를 보고 프롬프트의 어느 부분이 문제인지(근본 원인)를 찾는 메타프롬프트입니다."],
+    j_policy: ["행동 정책", "근본 원인을 해결하려면 프롬프트를 어떻게 고쳐야 하는지 정한 지침입니다. 다음 단계인 Solution Generation에 그대로 넘어갑니다."],
+    j_sol: ["Solution Generation", "현재 프롬프트, 가드레일, 평가, 원인과 정책을 모두 받아 후보 K개를 만드는 메타프롬프트입니다."],
+    j_guard: ["가드레일", "최적화 중에도 바뀌면 안 되는 보안·안전 규칙 텍스트입니다."],
+    j_95: ["95점 정지", "judge 점수가 95점 이상이면 멈춥니다. 같은 judge가 최적화 신호이자 정지 기준입니다."]
+  };
+
+  // ---------------- methods: boxes (from the atlas) + steps ----------------
+  var P0 = "다음 영화 리뷰의 감성을 분류하세요.";
+  var M = [];
+
+  M.push({
+    id: "skeleton", name: "기본 골격", venue: "모든 방법의 공통 출발점",
+    summary: "후보를 만들고, 실행해 채점하고, 점수로 골라 다음 반복으로 넘깁니다. 실패 분석도 기억도 없어서 왜 틀리는지 모른 채 고쳐 봅니다.",
+    terms: ["k_cand", "k_train", "k_budget", "k_best"],
+    gen: { s: "base", title: "후보 생성", lines: ["입력: 현재 프롬프트", "출력: 새 후보 K개"] },
+    eval: { s: "base", title: "평가", lines: ["입력: 후보 + 레이블 붙은 리뷰", "태스크 LLM 실행 후 채점", "출력: 후보별 점수"] },
+    sel: { s: "base", title: "선택", lines: ["입력: 후보별 점수", "출력: 다음 반복의 현재 프롬프트"] },
+    lab: { genEval: "후보", evalSel: "점수", loop: "선택된 프롬프트 → 다음 반복" },
+  });
+
+  M.push({
+    id: "opro", name: "OPRO", venue: "ICLR 2024 · Google DeepMind", link: "https://arxiv.org/abs/2309.03409",
+    summary: "골격 + 최적화 궤적(점수가 붙은 시도 목록). 기본 설정에서 최적화 LLM은 과거 (프롬프트, 점수) 쌍과 무작위 문제 예시만 보고, 실패 이유는 보지 않습니다. (논문은 자주 틀린 예시를 넣는 변형도 시험했지만 결과가 비슷했다고 보고)",
+    terms: ["o_scorer", "o_meta", "o_traj", "o_metains", "o_asc", "o_temp", "o_ee"],
+    gen: { s: "chg", title: "후보 생성 (최적화 LLM)", lines: ["입력: 메타프롬프트 = 궤적 + 문제 예시 3개", "temperature 1.0", "출력: 스텝당 후보 8개"] },
+    eval: { s: "base", title: "평가", lines: ["태스크 LLM(scorer) 실행", "정답 기반 정확도", "GSM8K는 학습 데이터 3.5%로 최적화"] },
+    sel: { s: "base", title: "선택", lines: ["모든 시도를 궤적에 기록", "다음 메타프롬프트엔 상위 20개만"] },
+    M: { s: "add", title: "최적화 궤적", lines: ["상위 20개 (프롬프트, 점수)", "점수 오름차순으로 메타프롬프트에 넣음"] },
+    lab: { genEval: "후보 8개", evalSel: "정확도", loop: "기본 200스텝 반복", mGen: "궤적", loopM: "상위 20개 갱신" },
+  });
+
+  M.push({
+    id: "protegi", name: "ProTeGi", venue: "EMNLP 2023 · Microsoft", link: "https://arxiv.org/abs/2305.03495",
+    summary: "골격 + 오답 기반 실패 분석. 분석은 실패 이유만 쓰고(진단만), 고치는 일은 생성 단계가 맡습니다. 후보는 beam과 bandit으로 고릅니다.",
+    terms: ["p_mb", "p_grad", "p_delta", "p_mc", "p_expand", "p_beam", "p_bandit"],
+    A: { s: "add", title: "실패 분석 ∇ (textual gradient)", lines: ["입력: 프롬프트 + 미니배치(64) 오답 중 4개 묶음", "출력: 프롬프트가 틀린 이유", "고치는 방법은 쓰지 않음 (진단만)"] },
+    gen: { s: "chg", title: "수정 δ + 의역", lines: ["입력: 프롬프트 + 실패 이유 + 같은 오답", "이유마다 수정본, 의역(MC) 추가", "출력: 부모당 후보 8개"] },
+    eval: { s: "base", title: "평가", lines: ["정답 레이블 기반 F1", "답은 레이블로 잘라 채점", "분류 태스크 4종"] },
+    sel: { s: "chg", title: "bandit 선택", lines: ["UCB 계열이 가장 좋았음 (논문)", "부모 포함 상위 4개로 beam 유지"] },
+    lab: { genEval: "후보", evalSel: "F1", evalA: "오답 예시", aGen: "실패 이유", loop: "6스텝 (약 3스텝에서 test 최고)" },
+  });
+
+  M.push({
+    id: "textgrad", name: "TextGrad", venue: "Nature 2025 · Stanford", link: "https://arxiv.org/abs/2406.07496",
+    summary: "골격 + 역전파 호출. 평가는 정답 여부(0/1)만 내고, 역전파 호출이 출력에 대한 비판을 쓴 뒤 'system prompt를 어떻게 고칠지'로 옮깁니다. 업데이트는 하나이고 검증 정확도가 떨어지면 되돌립니다.",
+    terms: ["t_var", "t_loss", "t_back", "t_engine", "t_grad", "t_step", "t_val"],
+    eval: { s: "chg", title: "loss (평가 함수)", lines: ["입력: 출력 y + 정답", "출력: 정답 여부 (0/1)", "(문자열 일치 또는 LLM 판정)"] },
+    A: { s: "add", title: "역전파 ∇LLM", lines: ["① 평가를 보고 출력 y를 비판", "② 그 비판을 x의 개선 처방으로 옮김", "리뷰마다 따로 호출"] },
+    gen: { s: "chg", title: "TGD.step", lines: ["입력: 변수 x + 역할 + 리뷰별 대화·gradient", "\"비판을 반영해 새 변수를 만들어라\"", "출력: 업데이트 1개"] },
+    sel: { s: "chg", title: "검증 기반 채택", lines: ["검증 정확도가 떨어지면 되돌림", "(논문 서술: 오르면 채택)"] },
+    lab: { genEval: "업데이트 1개", evalSel: "검증 정확도", evalA: "정답 여부 (0/1)", aGen: "textual gradient", loop: "배치 3, 12회 반복" },
+  });
+
+  M.push({
+    id: "crispo", name: "CriSPO", venue: "AAAI 2025 · Amazon", link: "https://arxiv.org/abs/2410.02748",
+    summary: "골격 + 정답과 비교하는 측면별 비판·제안 + 비판 이력을 담은 궤적. 원래는 요약 등 글 생성 태스크용이라, 여기서는 정답 레이블과 비교하는 형태로 옮겼습니다.",
+    terms: ["c_crit", "c_aspect", "c_recep", "c_hist", "c_dev", "c_ast"],
+    A: { s: "add", title: "critique-suggestion", lines: ["입력: 프롬프트 + 예시 10개 (입력·출력·정답)", "측면 → 비판 → 원인 구절 → 제안", "한 번의 CoT 호출"] },
+    gen: { s: "chg", title: "receptive optimizer", lines: ["입력: 궤적 + 비판·제안 이력", "고득점·저득점 프롬프트 비교 후 작성", "출력: 반복당 후보 3개"] },
+    eval: { s: "base", title: "평가", lines: ["태스크 LLM 실행", "참조 지표 (ROUGE 등)", "학습 50개 (대부분 태스크)"] },
+    sel: { s: "chg", title: "dev 기반 최종 선택", lines: ["5스텝마다 dev 평가", "주 지표로 최종 프롬프트 선택"] },
+    M: { s: "add", title: "궤적 + 비판 이력", lines: ["상위 프롬프트와 점수", "각 프롬프트의 비판·제안"] },
+    X: { s: "add", title: "확장: 접미사 튜닝 (AST)", lines: ["주 루프 뒤, 본 프롬프트는 고정", "suffix만 최적화: ROUGE·AlignScore 평균 순위"] },
+    lab: { genEval: "후보 3개", evalSel: "ROUGE", evalA: "예시 10개 + 정답", aGen: "비판 + 제안", loop: "최대 100스텝", mGen: "궤적 + 이력", loopM: "누적", xEval: "suffix 붙여 평가" },
+  });
+
+  M.push({
+    id: "promptwizard", name: "PromptWizard", venue: "Findings of ACL 2025 · Microsoft", link: "https://arxiv.org/abs/2405.18369",
+    summary: "골격 + 최선 프롬프트에 대한 비판(개선 방향 포함)과 합성, 그리고 few-shot 예시 최적화. 순서는 변이 → 채점 → 비판 → 합성입니다.",
+    terms: ["w_mut", "w_style", "w_score", "w_crit", "w_syn", "w_ex", "w_cot"],
+    gen: { s: "chg", title: "변이 + 합성", lines: ["변이: 사고 방식을 바꿔 후보 생성", "합성: 비판을 반영해 최선 프롬프트 수정"] },
+    eval: { s: "base", title: "채점", lines: ["미니배치 예시 5개", "F1 또는 LLM evaluator"] },
+    sel: { s: "base", title: "선택", lines: ["최고 점수 프롬프트 1개"] },
+    A: { s: "add", title: "Critique", lines: ["입력: 최선 프롬프트의 성공·실패 예시", "출력: 프롬프트를 어떻게 개선할지"] },
+    X: { s: "add", title: "예시 최적화", lines: ["틀리는 예시를 골라 시작", "예시·지시문을 번갈아 비판·합성", "예시마다 추론 생성 + 검증"] },
+    lab: { genEval: "변이 후보", evalSel: "점수", evalA: "성공·실패 예시", aGen: "개선 피드백", loop: "태스크당 약 69회 호출", xEval: "예시 + 추론" },
+  });
+
+  M.push({
+    id: "erm", name: "ERM", venue: "ACL 2025", link: "https://aclanthology.org/2025.acl-long.37/",
+    summary: "골격 + 예시 기반 반성 + 피드백 기억 + 예시 공장. 효과가 확인된 피드백과 풀이 예시만 남겨 다시 씁니다.",
+    terms: ["e_refl", "e_fm", "e_prio", "e_ef"],
+    A: { s: "add", title: "예시 기반 반성", lines: ["입력: 현재 프롬프트의 실패 사례", "대표 실패 예시를 골라 단계별 풀이 작성", "출력: 피드백 + 풀이가 달린 예시"] },
+    gen: { s: "chg", title: "피드백별 재작성", lines: ["피드백마다 수정 프롬프트 생성", "출력: 스텝당 후보 8개"] },
+    eval: { s: "base", title: "평가", lines: ["정답 기반 F1·정확도", "학습 데이터 일부를 검증용으로"] },
+    sel: { s: "base", title: "선택", lines: ["검증 집합 최고 1개", "(본문은 beam search로 설명)"] },
+    M: { s: "add", title: "Feedback Memory", lines: ["프롬프트를 개선한 피드백만 저장", "우선순위 갱신, 낮으면 잊음", "다시 꺼내 생성에 넣음"] },
+    X: { s: "add", title: "Exemplar Factory", lines: ["정답과 맞는 풀이 예시만 저장", "최적화 중: 우선순위×유사도로 뽑아 시험", "사용 시: 질문마다 상위 5개"] },
+    lab: { genEval: "후보 8개", evalSel: "검증 점수", evalA: "실패 사례", aGen: "피드백", loop: "LIAR 기준 7스텝에 최고점", mGen: "과거 피드백", loopM: "효과 있던 피드백", xEval: "질문별 예시" },
+  });
+
+  M.push({
+    id: "metaspo", name: "MetaSPO", venue: "NeurIPS 2025 · KAIST", link: "https://arxiv.org/abs/2505.09666",
+    summary: "골격을 태스크별 user prompt를 고치는 안쪽 루프로 쓰고, 여러 태스크의 실패를 모아 공통 system prompt를 고치는 바깥 루프를 더했습니다.",
+    terms: ["m_sys", "m_bi", "m_meta", "m_src", "m_unseen"],
+    A: { s: "add", title: "실패 분석", lines: ["입력: 태스크별 오답 3개", "출력: 결함 + 개선 제안"] },
+    gen: { s: "chg", title: "user prompt 후보 생성", lines: ["입력: system prompt + 최고 user prompt", "+ 오답 3개 + 분석", "출력: 태스크당 후보 3개"] },
+    eval: { s: "base", title: "평가", lines: ["system + user prompt로 실행", "정답 기반 (정확도·F1·EM)"] },
+    sel: { s: "base", title: "선택", lines: ["상위 user prompt 3개 유지"] },
+    X: { s: "add", title: "바깥 루프: 공통 system prompt", lines: ["여러 소스 태스크의 오답 → 실패 분석", "system prompt 후보 9개", "평균이 현재보다 높을 때만 교체"] },
+    lab: { genEval: "user prompt 후보", evalSel: "정확도", evalA: "오답", aGen: "결함 + 제안", loop: "안쪽·바깥 루프를 번갈아 3회", xEval: "공통 system prompt 적용" },
+  });
+
+  M.push({
+    id: "mars", name: "MARS", venue: "AAAI-26", link: "https://arxiv.org/abs/2503.16874",
+    summary: "골격 + 사전 계획(Planner) + 질문을 만들고 비판하는 Teacher·Critic. Critic은 태스크 출력이 아니라 Teacher의 질문을 비판합니다.",
+    terms: ["r_plan", "r_sub", "r_teach", "r_critic", "r_student", "r_target", "r_last"],
+    P: { s: "add", title: "Planner (1회 실행)", lines: ["입력: 태스크 목표, 학습 예시 1개, 초기 프롬프트", "출력: 순서 있는 하위 목표"] },
+    A: { s: "add", tag: "추가 · 역할 다름", title: "Teacher + Critic", lines: ["반복마다 하위 목표 1→n을 차례로", "Teacher 질문 → Critic이 질문 방식 판정", "태스크 출력의 실패는 분석하지 않음"] },
+    gen: { s: "chg", title: "Student", lines: ["입력: 질문·비판 쌍, 이전 프롬프트", "하위 목표마다 프롬프트를 고쳐 씀", "반복의 마지막 프롬프트만 채점"] },
+    eval: { s: "chg", title: "Target", lines: ["프롬프트를 test 세트 전체에 실행", "정확도만 반환 (정지 판단용)"] },
+    sel: { s: "chg", title: "선택 없음", lines: ["마지막 반복의 프롬프트를 반환"] },
+    S: { s: "add", title: "정지 조건", lines: ["개선 폭 ≤ 0.01", "또는 최대 10회"] },
+    noEvalA: true,
+    lab: { pA: "하위 목표", aGen: "질문 + 비판", genEval: "프롬프트 1개", evalSel: "정확도", loop: "최대 10회", selS: "종료" },
+  });
+
+  M.push({
+    id: "gepa", name: "GEPA", venue: "ICLR 2026 Oral", link: "https://arxiv.org/abs/2507.19457",
+    summary: "골격 + 텍스트 피드백을 내는 평가 + Pareto 후보 풀. 실패 분석을 따로 두지 않고, 생성 호출 하나가 귀인과 재작성을 함께 합니다.",
+    terms: ["g_split", "g_mu", "g_trace", "g_refl", "g_acc", "g_pareto", "g_merge", "g_roll"],
+    Aghost: "분리된 분석 없음 · 생성 호출에 통합",
+    eval: { s: "chg", title: "피드백 함수 μf", lines: ["입력: 실행 궤적", "출력: 점수 + 텍스트 피드백", "(오류 메시지, failed rubrics 등)"] },
+    gen: { s: "chg", title: "반성적 변이 (+ 선택: merge)", lines: ["입력: 부모 프롬프트 + 미니배치 입력·출력·피드백", "한 호출로 귀인 후 새 instruction", "merge: 다중 모듈 프로그램에서만"] },
+    sel: { s: "chg", title: "Pareto 선택", lines: ["미니배치에서 부모를 이겨야 통과", "예시별 최고 후보를 남김", "1위 횟수에 비례해 부모 추출"] },
+    M: { s: "add", title: "후보 풀 (Pareto 전선)", lines: ["받아들인 후보 전부 + 예시별 최고 기록", "부모를 뽑을 때만 지배된 후보 제외"] },
+    lab: { direct: "점수 + 텍스트 피드백", genEval: "변이 후보", evalSel: "점수", loop: "rollout 예산 1.8k–7k", mGen: "부모 후보", loopM: "전선 갱신" },
+  });
+
+  M.push({
+    id: "jiyul", name: "지율 POC", venue: "사내 POC · 원래 태스크는 통화 요약 4종", self: true,
+    summary: "골격 + 정성 평가까지 내는 LLM judge + 근본 원인과 행동 정책을 쓰는 별도 분석 + 가드레일 보존 지시. 95점에 닿으면 멈춥니다.",
+    terms: ["j_judge", "j_quant", "j_rca", "j_policy", "j_sol", "j_guard", "j_95"],
+    P: { s: "add", title: "보안 / 가드레일", lines: ["프롬프트에 포함된 고정 텍스트", "생성 단계에 보존을 지시"] },
+    eval: { s: "chg", title: "Eval 에이전트 (LLM judge)", lines: ["태스크 LLM: 한 줄·상세 요약, 키워드, AI 추천", "출력: 정량 점수 + 정성 5개 지표"] },
+    A: { s: "add", title: "Root Cause Analysis", lines: ["입력: 현재 프롬프트 + 정량·정성 평가", "출력: 근본 원인 + 행동 정책"] },
+    gen: { s: "chg", title: "Solution Generation", lines: ["입력: 프롬프트·가드레일·평가·원인과 정책", "출력: 후보 K개"] },
+    sel: { s: "base", tag: "확인 필요", tagKind: "warn", title: "선택", lines: ["K개 중 1개", "선택 기준과 데이터는 미확인"] },
+    S: { s: "add", title: "정지 조건", lines: ["judge 점수 ≥ 95이면 종료", "약 10회에 수렴 (보고)"] },
+    Mwarn: "확인 필요 · 이전 분석을 다음 반복에 넘기는가",
+    lab: { pGen: "보존 지시", evalA: "정량 + 정성 평가", aGen: "근본 원인 + 행동 정책", genEval: "후보 K개", evalSel: "judge 점수", loop: "95점 미만이면 반복", selS: "≥ 95" },
+  });
+
+  // ---------------- per-method motivation & reading guide ----------------
+  // «…» = verbatim quote from the paper's arXiv/ACL text (checked against the source text). Everything else is paraphrase or the author's reading.
+  var INTRO = {};
+
+  INTRO.skeleton = {
+    src: "특정 논문이 아니라, 이 페이지가 비교의 기준으로 정한 최소 루프입니다.",
+    flow: [
+      ["왜 이 골격에서 출발하나", "모든 방법이 공통으로 갖는 것은 '후보를 만든다 → 레이블 붙은 리뷰로 채점한다 → 점수로 고른다 → 반복한다'뿐입니다. 이 네 칸만 남기면 각 논문이 무엇을 더하거나 바꿨는지 한 칸씩 비교할 수 있습니다."],
+      ["가장 가까운 실제 방법", "APE(Zhou et al., 2022)의 반복 탐색 변형이 이 골격에 가장 가깝습니다. 좋은 지시문 근처를 다시 생성하고 점수로 고르는 방식입니다."],
+      ["이 골격이 모르는 것", "어떤 리뷰를 왜 틀렸는지, 지난 반복에서 무엇이 효과가 있었는지를 모릅니다. 이후 방법들은 대부분 이 두 빈칸 중 하나를 채웁니다."]
+    ],
+    read: [
+      "이 탭의 재생은 '정보 없이 표현만 바꿔 보는 탐색'이 어디까지 가는지 보여 주는 기준선입니다. 형식 문제처럼 우연히 맞힐 수 있는 것은 고쳐지지만, 반어나 전환 표현처럼 원인을 알아야 고칠 수 있는 문제는 남습니다.",
+      "다른 탭을 볼 때 '이 방법은 최적화기에게 어떤 정보를 더 주는가'를 물어 보세요. 점수의 이력을 주는 쪽(OPRO), 틀린 이유를 주는 쪽(ProTeGi, TextGrad), 둘 다 주는 쪽(CriSPO, ERM)으로 나뉩니다."
+    ]
+  };
+
+  INTRO.opro = {
+    src: "Yang et al., arXiv 2309.03409v3 (ICLR 2024) 초록·서론·7장 기준.",
+    flow: [
+      ["출발점: 기울기가 없는 최적화", "«the absence of gradient imposes challenges on many real-world applications». 최적화 알고리즘은 문제마다 맞춤 설계해야 하고, 특히 «derivative-free optimization»에서 그렇다고 봅니다."],
+      ["아이디어: 문제를 말로 설명한다", "«we describe the optimization problem in natural language, then instruct the LLM to iteratively generate new solutions». 문제 설명만 바꾸면 다른 태스크에 바로 쓸 수 있다는 것이 장점입니다. 먼저 선형 회귀와 외판원 문제(TSP)로 이것이 통하는지 확인합니다."],
+      ["본 응용: 프롬프트 최적화", "프롬프트는 «semantically similar prompts may have drastically different performance» 할 만큼 민감하고, «the large and discrete prompt space makes it challenging for optimization, especially when only API access to the LLM is available». 기울기 없는 최적화의 대표 사례라는 것입니다."],
+      ["차별점: 프롬프트 하나를 고치지 않는다", "새 프롬프트를 «based on a trajectory of previously generated prompts, instead of editing one input prompt according to natural language feedback» 만듭니다. 여기서 '자연어 피드백으로 하나를 고치는 방식'은 ProTeGi를 가리킵니다."],
+      ["결과", "사람이 쓴 프롬프트보다 «up to 8% on GSM8K, and by up to 50% on Big-Bench Hard tasks» 높았다고 보고합니다."],
+      ["스스로 밝힌 한계", "«the optimizer LLM does not effectively utilize error cases in the training set». 또 학습 정확도가 test보다 5–20% 높게 나오는 과적합을 보고합니다."]
+    ],
+    read: [
+      "'프롬프트 공간에서 최적화한다'는 것 자체는 새롭지 않습니다(APE도 합니다). OPRO의 진짜 주장은 <b>다음 후보를 만드는 규칙을 사람이 설계하지 않는다</b>는 것입니다. 의역, 오답 분석, 변이 같은 규칙 없이 '지금까지의 해와 점수는 이렇다, 더 나은 걸 내라'고만 하고, 개선 방향은 LLM이 목록을 보고 추론합니다. LLM이 optimizer의 업데이트 규칙 자체가 됩니다.",
+      "정보 설계는 <b>넓고 얕다</b>입니다. 과거 시도 20개를 한꺼번에 보여 주지만 각 시도에는 점수 하나만 붙습니다. 수치 최적화로 치면 기울기 없이 함숫값만 보는 0차 방법에 가깝습니다. 그래서 OPRO는 '점수 이력만으로 LLM이 탐색할 수 있다'는 가설의 대표 구현으로 읽으면 됩니다.",
+      "지율 연구와의 관계: OPRO는 '피드백으로 프롬프트 하나를 고치는 방식'의 <b>반대</b>를 자기 기여로 내세웠습니다. 따라서 'OPRO에 critic을 더했다'는 비교는 사실상 정보 채널을 바꾼 비교입니다. 지율 방법이 OPRO의 궤적을 유지했는지, 같은 호출 수로 비교했는지가 결과 해석을 좌우합니다."
+    ]
+  };
+
+  INTRO.protegi = {
+    src: "Pryzant et al., arXiv 2305.03495v2 (EMNLP 2023) 초록·서론·3장 기준. v2 본문 일부에는 옛 이름 'APO'가 남아 있습니다.",
+    flow: [
+      ["출발점: 프롬프트는 손으로 쓴다", "LLM의 능력이 «highly dependent on prompts which are hand written with onerous trial-and-error effort» 하다는 문제에서 시작합니다."],
+      ["기존 방법의 한계 ①: 내부 접근", "소프트 프롬프트나 미분 가능한 표현을 쓰는 방법은 «assume access to internal state variables of the LLM» 하지만, 실무자는 대개 API로만 LLM을 씁니다."],
+      ["기존 방법의 한계 ②: 방향 없는 탐색", "이산 탐색 방법(APE 등)은 «rely on directionless monte-carlo search over the semantic space of prompts». 즉 의역을 많이 만들어 보고 점수로 고를 뿐, 어느 쪽으로 고쳐야 하는지 모릅니다."],
+      ["제안: 방향 있는 수정", "«applying discrete improvements to prompts in a directed way». 방향의 근거는 미니배치에서 틀린 사례입니다."],
+      ["핵심 비유: 텍스트로 하는 경사하강", "«substituting differentiation with LLM feedback and backpropagation with LLM editing». gradient는 «descriptions of the current prompts’ flaws with respect to the minibatch»입니다. 논문은 'gradient'를 계속 따옴표로 써서 비유임을 밝힙니다."],
+      ["효율: 후보 고르기를 bandit 문제로", "beam 후보 선택을 «best arm identification» 문제로 보고 UCB 같은 bandit 알고리즘으로 채점 비용을 줄입니다."],
+      ["결과와 한계", "초기 프롬프트보다 «up to 31%», 기존 방법보다 «an average of 4-8%» 높고 API 호출은 더 적었다고 보고합니다. 한계로 «all datasets peaked at around 3 steps»와 분류 태스크 4개만 다룬 점을 적었습니다."]
+    ],
+    read: [
+      "ProTeGi의 질문은 '<b>어느 방향으로 고칠지 알 수 있는가</b>'입니다. APE가 무작위로 주변을 탐색한 것과 달리, 틀린 사례에서 방향을 얻습니다. 이후 '오답을 보고 고친다'는 계열(TextGrad, CriSPO, ERM, MetaSPO, 지율)의 원형입니다.",
+      "구조적으로 중요한 점은 <b>진단(∇)과 수정(δ)을 다른 호출로 나눴다</b>는 것입니다. ∇는 틀린 이유만 쓰고, δ가 고칩니다. 지율의 'Root Cause Analysis → Solution Generation'도 같은 분리입니다. 차이는 ProTeGi의 ∇가 진단만 하고, 지율의 RCA는 행동 정책(처방)까지 쓴다는 점입니다.",
+      "정보 축으로 보면 OPRO와 정반대입니다. 이력은 좁고(현재 beam만), 사례별 신호는 깊습니다(오답과 이유). OPRO 논문이 바로 이 방식을 비교 대상으로 지목했으므로, 둘은 같은 문제를 반대로 푼 짝으로 읽으면 됩니다."
+    ]
+  };
+
+  INTRO.textgrad = {
+    src: "Yuksekgonul et al., arXiv 2406.07496v1 (Nature 2025) 초록·서론·2장·3.3절·관련 연구·논의 기준.",
+    flow: [
+      ["문제의식: 최적화할 대상은 프롬프트가 아니라 시스템", "«The new generation of AI applications are increasingly compound systems involving multiple sophisticated components». 그런데 이런 시스템은 대개 «hand-crafted by experts in the domain of application and are tweaked through heuristics» 상태라고 봅니다. OPRO·ProTeGi가 '프롬프트 쓰기가 어렵다'에서 출발한 것과 달리, 단위가 처음부터 시스템 전체입니다."],
+      ["비유의 근거: 신경망은 이 문제를 이미 풀었다", "신경망의 부품은 «communicate through differentiable functions like matrix multiplications». 그래서 역전파가 각 파라미터를 어느 방향으로 고칠지 알려 주고, 이것이 최적화를 «turn-key»로 만들었다고 합니다. 구조만 정하면 학습은 자동으로 된다는 뜻입니다."],
+      ["막힌 지점: 복합 시스템은 미분할 수 없다", "«We do not have gradients for compound systems of blackbox AI systems, but we can construct analogous backpropagation for text-based feedback»라고 그림 1에 적습니다. 부품이 LLM API 호출, 시뮬레이터, 외부 solver라서 숫자 기울기가 없습니다."],
+      ["제안: 기울기 자리에 자연어 비판", "«Here we use differentiation and gradients as a metaphor for textual feedback from LLMs». 시스템을 computation graph로 보고, 각 {{t_var|variable}}에 대한 피드백을 {{t_grad|textual gradients}}라고 부릅니다(이름은 ProTeGi에서 빌렸다고 밝힘). 이 피드백은 «describing how a variable should be changed to improve the system»입니다."],
+      ["chain rule: 비판을 한 단계씩 상류로", "Prompt → Prediction → Evaluation이라는 두 단계 그래프에서, 먼저 '이 답안(Prediction)이 왜 나빴나'를 쓰고, 그 비판과 프롬프트가 쓰인 맥락을 함께 넣어 '그러면 Prompt는 어떻게 바뀌어야 하나'를 씁니다(식 5). 한 변수가 여러 곳에 쓰이면 «we get feedback from every context in which a variable v was used, and aggregate them»(식 11)."],
+      ["loss도 미분 가능할 필요가 없다", "«the objective can be a complex and potentially nondifferentiable function». 자연어로 쓴 평가 지시를 LLM이 계산하는 {{t_loss|loss}}, unit test 결과, 분자 시뮬레이터 출력이 모두 loss가 됩니다."],
+      ["사용성: 사용자는 loss만 정한다", "«follows PyTorch’s syntax and abstraction». gradient operator(∇LLM)와 {{t_step|TGD}}는 «does not depend on, e.g., the application domain»이라서, 한 번 구현하면 모든 응용에 그대로 씁니다. 사용자는 forward 그래프와 목적 함수만 정합니다."],
+      ["전제", "«Our framework is built on the assumption that the current state-of-the-art LLMs are able to reason about individual components and subtasks of the system that it tries to optimize.»"],
+      ["결과", "코딩, 과학 문제 풀이(GPQA 51%→55%), 분자 설계, 방사선 치료 계획 등 여러 응용을 보였고, 프롬프트 최적화에서는 «push the performance of GPT-3.5 close to GPT-4 in several reasoning tasks» 했다고 합니다."],
+      ["ProTeGi와의 차이 (관련 연구)", "«we expand this analogy more broadly to automatic differentiation, and going substantially beyond prompt optimization tasks». 논문이 강조하는 진전은 프롬프트가 아니라 개별 답안을 직접 고치는 instance optimization입니다."]
+    ],
+    read: [
+      "TextGrad는 프롬프트 최적화 방법이라기보다 <b>범용 프레임워크</b>입니다. 기여의 중심은 새 탐색 알고리즘이 아니라, 변수·loss·역전파·step이라는 추상화와 여러 단계를 거쳐 피드백을 전달하는 방법입니다. 프롬프트 최적화는 다섯 응용 중 하나이고, 그래서 3.3절 실험은 batch 3, 12 iterations, 후보 하나로 꽤 단순합니다.",
+      "핵심 단어는 '텍스트 기울기'보다 <b>'자동미분'</b>입니다. textual gradient라는 말은 ProTeGi에 이미 있었습니다. TextGrad가 새로 가져온 것은 두 가지입니다. 하나는 chain rule로, 프롬프트 비판을 바로 쓰지 않고 하류의 비판을 거쳐 씁니다. 다른 하나는 자동화로, 사용자가 forward만 짜면 backward는 프레임워크가 만듭니다. ProTeGi가 '오류 → 프롬프트' 한 단계에 맞춰 손으로 설계한 루프라면, <b>ProTeGi는 기울기라는 개념을, TextGrad는 역전파라는 엔진을</b> 빌렸다고 보면 됩니다.",
+      "비유는 이름 붙이기가 아니라 <b>최적화 기법을 들여오는 통로</b>입니다. batch optimization(tg.sum으로 손실 합치기), momentum(이전 버전 변수를 함께 보여 주기), constrained optimization(자연어 제약)을 이 비유를 근거로 옮겨 왔고, 논의 절에서도 «the automatic differentiation analogy enables a large design space for algorithms»라고 합니다. 동기는 알고리즘 하나가 아니라 알고리즘을 설계할 공통 틀입니다.",
+      "프롬프트 최적화 실험만 떼어 보면 구조는 ProTeGi와 매우 비슷합니다. 오답에서 비판을 쓰고, 그것을 프롬프트 수정으로 옮깁니다. 차이는 gradient가 '어떻게 고칠지'를 처방한다는 점, 후보를 여럿 만들지 않고 업데이트 하나만 낸다는 점, 검증 점수로 되돌린다는 점입니다.",
+      "<b>약한 고리는 전제</b>입니다. 숫자 기울기는 국소적으로 내려가는 방향이 수학적으로 보장되지만, 텍스트 기울기는 LLM이 원인을 맞게 짚었다는 보장이 없습니다. 논문도 프롬프트 최적화에서 검증 점수가 오를 때만 업데이트하고, 논의 절에서 «increasing the stability of the optimization»을 과제로 남깁니다. 한 step이 개선을 보장하지 않는다는 것을 인정한 셈입니다.",
+      "지율 연구와의 관계: '평가 → 별도 호출이 원인과 처방을 씀 → 생성'이라는 지율의 구조는 TextGrad의 역전파 → TGD.step 중 그래프가 한 단계뿐인 가장 단순한 경우와 같습니다. 즉 '별도 critic이 처방을 쓴다'는 아이디어는 이미 일반화된 개념입니다. 지율의 차이는 평가 단계(LLM judge가 정성 지표까지 냄)와 후보 K개 생성에 있습니다. 지율 시스템이 여러 단계 에이전트를 함께 고치는 구조라면(확인 필요) '어느 부품 탓인가'를 가리는 문제가 바로 chain rule이 겨냥한 문제이므로 꼭 비교해야 합니다."
+    ]
+  };
+
+  INTRO.crispo = {
+    src: "He et al., arXiv 2410.02748v3 (AAAI 2025, 확장판) 초록·서론·3장·4장 기준.",
+    flow: [
+      ["출발점: 기존 APE는 분류용", "기존 방법은 «typically designed for discriminative tasks, where new task prompts are iteratively refined with limited feedback from a single metric reflecting a single aspect»입니다."],
+      ["생성 태스크의 문제", "요약 같은 생성 태스크에서 ROUGE는 «provides limited guidance for prompt refinement». 점수가 낮은 이유가 길이인지, 어휘인지, 형식인지 알 수 없습니다. 여러 지표를 함께 맞추는 문제도 풀리지 않았습니다."],
+      ["영감: 자기 성찰 연구", "«Inspired by recent self-reflection studies, where LLMs generate verbal feedback to aid in self-improvement». Reflexion, Self-Refine 같은 연구입니다."],
+      ["제안 ①: critique-suggestion", "비판 모듈이 «spontaneously discovers aspects, and compares generated and reference texts across these aspects, providing specific suggestions for prompt modification». «Both critiques and suggestions, written in natural language, are more helpful for prompt improvement than a single ROUGE score.»"],
+      ["제안 ②: receptive optimizer", "optimizer는 «similar to previous work like OPRO (OPRO) (Yang et al. 2023), but it enriches the training signal with multi-aspect critiques and suggestions»."],
+      ["ProTeGi와의 차이", "«As opposed to Pryzant et al. (2023), we decoupled the edit suggestion module from the new prompt generation process.»"],
+      ["결과", "«3-4% ROUGE score improvement on summarization». 절제 실험에서 비판 모듈과 CoT를 모두 빼면 «a 5 point decrease, similar to OPRO performance»였습니다."]
+    ],
+    read: [
+      "CriSPO는 <b>OPRO의 넓은 이력과 ProTeGi 계열의 깊은 사례별 신호를 합친</b> 형태입니다. 궤적에 (프롬프트, 점수)뿐 아니라 그 프롬프트가 받은 비판과 제안까지 쌓습니다.",
+      "'분리된 critic이 단일 점수보다 낫다'를 자기 기여로 명시하고, OPRO 대비 비교와 절제 실험까지 했습니다. 그것도 대화·회의 요약 데이터에서입니다. 지율의 주장과 가장 정면으로 겹치는 선행연구입니다.",
+      "지율 연구와의 관계: 지율의 차이는 참조 요약 대신 참조 없는 LLM judge 루브릭을 쓴다는 점과 가드레일입니다. 'critic 추가'의 효과를 주장하려면 OPRO가 아니라 CriSPO를 기준선으로 두어야 설득력이 생깁니다."
+    ]
+  };
+
+  INTRO.promptwizard = {
+    src: "Agarwal et al., Findings of ACL 2025 (arXiv 2405.18369v2와 초록 동일, 서론·관련 연구는 ACL판이 더 넓음) 기준.",
+    flow: [
+      ["출발점", "«manual prompt engineering is both labor-intensive and domain-specific, necessitating the need for automated solutions.»"],
+      ["기존 방법의 한계", "연속형(InstructZero, Instinct)은 «require additional NN training», 이산형(PromptBreeder, EvoPrompt)은 «lack direct feedback mechanisms, resulting in inefficient and suboptimal exploration», 피드백형(APO=ProTeGi, PromptAgent)은 «computationally expensive, requiring hours to converge on optimal prompts»라고 정리합니다."],
+      ["제안", "«a self-evolving mechanism where the LLM generates, critiques, and refines its own prompts and examples». 핵심 표현은 «feedback-driven critique and synthesis process»로 탐색과 활용의 균형을 맞춘다는 것입니다."],
+      ["차별점 ①: 안내된 탐색", "변이(사고 방식)로 넓히고 critique로 좁혀, PromptBreeder·OPRO·EvoPrompt의 무작위성과 비효율을 줄인다고 합니다."],
+      ["차별점 ②: 지시문과 예시를 함께", "«Unlike methods that optimize instructions and examples separately», 지시문과 퓨샷 예시를 차례로 함께 최적화합니다. 최종 프롬프트에는 전문가 페르소나와 의도 키워드도 들어갑니다."],
+      ["결과", "«superior performance across 45 tasks.» 비용은 태스크당 69회 호출, «PromptWizard costs just $0.05 per task» 수준이라고 보고합니다."]
+    ],
+    read: [
+      "PromptWizard의 무게중심은 <b>비용 대비 성능</b>과 <b>프롬프트 전체</b>(페르소나 + 지시문 + 추론이 붙은 예시)입니다. critique는 그것을 위한 수단 중 하나입니다.",
+      "critique가 성공·실패 예시를 보고 개선 방향을 쓰므로 진단+처방 계열입니다. 다만 '분석을 따로 둔다'보다 '변이로 넓히고 critique로 좁힌다'는 탐색-활용 틀로 설명합니다.",
+      "지율 연구와의 관계: 지율이 '적은 반복으로 빨리 수렴한다'고 주장한다면 PromptWizard의 호출 수(약 69회)가 비교 기준이 됩니다. 또 PromptWizard는 예시까지 최적화하므로, 비교할 때는 최적화 대상(지시문만인지)을 맞춰야 공정합니다."
+    ]
+  };
+
+  INTRO.erm = {
+    src: "Yan et al., ACL 2025 (arXiv 2411.07446v2와 핵심 내용 동일) 초록·서론·3장·4장 기준.",
+    flow: [
+      ["맥락", "«Recent works utilize feedbacks generated from erroneous cases to guide the prompt optimization.» 즉 ProTeGi 계열을 출발점으로 삼습니다."],
+      ["한계 ①: 피드백을 버린다", "«those works only utilize the feedbacks at the current step, ignoring historical and unseleccted feedbacks which are potentially beneficial». 그래서 최적화 스텝이 더 많이 든다고 봅니다."],
+      ["한계 ②: 예시 고르기", "«the selection of exemplars only considers the general semantic relationship and may not be optimal in terms of task performance and matching with the optimized prompt.»"],
+      ["제안 ①: 풀어 본 뒤 반성", "«Unlike previous meta-prompts which simply guide LLMs to reflect on the current case», 대표 오답을 골라 풀이를 쓰게 합니다. «Thanks to the detailed solution processes within exemplars, LLMs therefore yield more informative feedbacks.»"],
+      ["제안 ②: 두 가지 기억", "효과가 확인된 피드백을 우선순위와 함께 저장하는 Feedback Memory, 검증된 풀이 예시를 저장하는 Exemplar Factory입니다. 사람의 기억처럼 쓰지 않는 것은 잊게 하는 망각 곡선 아이디어를 빌렸습니다."],
+      ["결과", "«improving F1 score by 10.1 on LIAR dataset, and reducing half of the optimization steps on ProTeGi.»"]
+    ],
+    read: [
+      "ERM은 <b>ProTeGi 계열의 효율 개선판</b>입니다. 두 가지를 묻습니다. 피드백의 질을 어떻게 높일까(먼저 풀어 보게 한다), 좋은 피드백을 어떻게 버리지 않을까(기억에 남긴다).",
+      "정보 축으로 보면 깊은 사례별 신호에 '검증된 피드백의 이력'을 더했습니다. CriSPO가 '프롬프트·점수·비판'의 이력을 쌓는 것과 비슷하지만, ERM은 실제로 효과가 있었던 피드백만 남긴다는 점이 다릅니다.",
+      "지율 연구와의 관계: 지율의 미확인 항목 'RCA 결과를 다음 반복에 넘기는가'가 바로 ERM의 문제 제기입니다. 넘기지 않는다면 ERM이 지적한 비효율을 그대로 갖고, 넘긴다면 ERM과 직접 비교해야 합니다."
+    ]
+  };
+
+  INTRO.metaspo = {
+    src: "Choi et al., arXiv 2505.09666v2 (NeurIPS 2025) 초록·서론·3장·4장 기준.",
+    flow: [
+      ["구분: 두 종류의 프롬프트", "system prompt는 «task-agnostic instructions that define the foundational behavior and constraints of the LLM», user prompt는 특정 태스크를 풀기 위한 입력입니다."],
+      ["공백", "기존 연구는 «have mainly focused on user prompts for solving a specific task, while overlooking the system prompts»."],
+      ["왜 system prompt인가", "«a single well-optimized system prompt can generalize across multiple tasks and domains». 또 다양한 user prompt와 시너지를 낼 수 있다고 봅니다."],
+      ["문제 정의: 이중 최적화", "«we introduce the novel problem of bilevel system prompt optimization». system prompt가 상위 목표, user prompt가 하위 목표입니다."],
+      ["방법: 메타러닝", "메타러닝은 «learns to generalize from a distribution of tasks (rather than individual queries and tasks)». 안쪽 루프의 user prompt 최적화는 ProTeGi와 비슷하다고 밝힙니다."],
+      ["결과", "처음 보는 14개 데이터셋(5개 도메인)에서 평가했고, test-time adaptation에서는 기본 system prompt의 최종 성능에 «80% fewer optimization iterations and 75% less data»로 도달했다고 보고합니다."],
+      ["스스로 밝힌 한계", "«its performance depends on the capability of the optimizer LLM.»"]
+    ],
+    read: [
+      "MetaSPO의 기여는 루프 내부가 아니라 <b>무엇을 최적화하느냐</b>(공통 system prompt)와 <b>어떻게 평가하느냐</b>(처음 보는 태스크)에 있습니다. 안쪽 루프는 ProTeGi와 거의 같습니다.",
+      "다른 방법들이 '한 태스크에서 점수를 얼마나 올렸나'를 묻는다면, MetaSPO는 '<b>최적화에 쓰지 않은 태스크에도 통하나</b>'를 묻습니다.",
+      "지율 연구와의 관계: 지율 POC는 통화 요약 4개 태스크를 다룹니다. 네 태스크가 system prompt를 공유한다면 MetaSPO와 같은 문제 설정이고, 처음 보는 태스크 평가가 필요합니다. 또 지율의 'RCA → 후보 K개 → 선택'은 MetaSPO 바깥 루프와 기계적으로 거의 같습니다."
+    ]
+  };
+
+  INTRO.mars = {
+    src: "arXiv 2503.16874v2 (AAAI-26) 초록·서론·3장 기준. v1은 에이전트 7개(Manager, UserProxy 포함)였고 v2는 5개입니다.",
+    flow: [
+      ["문제", "«existing APO methods often suffer from rigid template structures and inefficient exploration in the prompt space.»"],
+      ["한계 ①: 고정된 템플릿", "메타프롬프트 방식(OPRO, PE2)은 «predefined optimization templates that cannot be dynamically adapted to different tasks»라서 태스크별 특성을 놓친다고 봅니다."],
+      ["한계 ②: 국소 탐색", "생성-탐색 방식(APE 등)은 «typically performs only local exploration around the initial candidates»라서 일찍 수렴하거나 더 좋은 프롬프트를 놓친다고 봅니다."],
+      ["제안", "Planner가 태스크별 최적화 계획을 세우고(한계 ①), Teacher-Critic-Student의 소크라테스식 대화가 «simulating a gradient-inspired optimization process, while also promoting interpretability» 합니다(한계 ②)."],
+      ["형식화", "과정을 POMDP로 정식화하고, 대화가 «pseudo-gradient signals in the text space» 역할을 한다고 설명합니다."],
+      ["결과", "«MARS outperforms the previous SOTA by 6.04%». 표 평균은 MARS 85.11 대 OPRO 79.07로, %p 차이입니다."],
+      ["설정에서 눈여겨볼 점", "학습 예시는 태스크당 1개이고, 반복마다 프롬프트를 «evaluated by the Target agent π_tar on the held-out test set D_test» 하며 이 점수로 정지를 판단합니다."]
+    ],
+    read: [
+      "다중 에이전트지만 <b>실패 분석이 없습니다</b>. 오답을 보지 않고, 질문을 통해 프롬프트 자체를 성찰하게 합니다. 개선의 근거는 계획과 대화, 즉 LLM의 사전 지식이고, 점수는 멈출지 정하는 데만 씁니다.",
+      "정보 축에서 특이한 위치입니다. 사례별 신호도 이력도 거의 없습니다. 그래서 MARS의 성과는 '피드백이 좋아서'가 아니라 '태스크를 구조적으로 생각하게 해서'로 읽어야 합니다.",
+      "지율 연구와의 관계: 이름은 둘 다 'Critic'이지만 역할이 다릅니다. MARS의 Critic은 출력이 아니라 질문을 비판합니다. 또 MARS의 OPRO 대비 우위는 test 점수로 정지를 판단한 결과라 낙관적일 수 있으므로, 인용할 때 이 점을 함께 적어야 합니다."
+    ]
+  };
+
+  INTRO.gepa = {
+    src: "Agrawal et al., arXiv 2507.19457v2 (ICLR 2026 Oral, arXiv comment 기준) 초록·서론·2–3장 기준.",
+    flow: [
+      ["문제: RL은 rollout이 많이 든다", "GRPO 같은 강화학습은 «often require thousands of rollouts to learn new tasks». 도구 호출이 비싸거나 모델을 미세조정할 수 없으면 이것이 병목이 됩니다."],
+      ["관찰: 실행 기록은 글이다", "rollout은 «serialized into traces of natural language» 할 수 있고, 점수로 뭉개지기 전의 컴파일 오류 같은 정보도 담고 있습니다."],
+      ["논지", "«the interpretable nature of language often provides a much richer learning medium for LLMs, compared to policy gradients derived from sparse, scalar rewards.»"],
+      ["제안", "«a reflective prompt optimizer for compound AI systems that merges textual reflection with multi-objective evolutionary search»."],
+      ["선택 방식", "«To avoid local optima that afflict greedy prompt optimization, GEPA maintains a Pareto front». 문제마다 가장 잘한 후보를 살려 둡니다."],
+      ["결과", "«GEPA outperforms GRPO by 6% on average and by up to 20%, while using up to 35x fewer rollouts», 기존 프롬프트 최적화기 MIPROv2보다 «by over 10%» 높았다고 보고합니다."],
+      ["스스로 밝힌 한계", "«The majority of GEPA's rollout budget is spent on validation». merge는 Qwen3 8B에서 성능을 떨어뜨렸다고 적었습니다."]
+    ],
+    read: [
+      "GEPA의 비교 상대는 다른 프롬프트 최적화기보다 <b>강화학습</b>입니다. 질문은 '스칼라 보상 대 자연어 피드백'이고, 이는 OPRO(점수만) 대 피드백 계열의 논쟁을 RL까지 넓힌 것입니다.",
+      "설계 선택이 지율과 정반대입니다. 피드백은 깊게 쓰지만 <b>분석을 따로 두지 않고</b> 한 호출에서 원인을 짚고 다시 씁니다. 그리고 하나만 고르는 대신 Pareto 전선을 유지합니다. 선택 방식 절제 실험에서 Pareto가 greedy(+6.05%)보다 높은 +12.44%였습니다.",
+      "지율 연구와의 관계: 가장 강한 반대 설계입니다. '분리된 critic이 낫다'를 보이려면 같은 피드백, 같은 예산에서 GEPA식 통합 호출과 비교해야 합니다. 또 지율의 'K개 중 하나 선택'은 GEPA 절제 실험에서 약했던 greedy 선택에 해당합니다."
+    ]
+  };
+
+  INTRO.jiyul = {
+    src: "논문이 아닙니다. 2026-10-20 통화에서 지율이 설명한 내용 기준입니다.",
+    flow: [
+      ["출발점", "사내 통화 요약 4개 태스크(한 줄 요약, 상세 요약, 키워드, AI 추천)의 프롬프트를 사람이 고치는 일을 자동화하려는 POC입니다."],
+      ["구성", "Eval 에이전트(LLM judge)가 정량 점수와 정성 지표 5개를 내고, Root Cause Analysis가 근본 원인과 행동 정책을 쓰고, Solution Generation이 가드레일을 지키며 후보 K개를 만듭니다. 95점에 닿으면 멈춥니다."],
+      ["주장", "OPRO(평가 → optimizer) 대비 critic을 넣으면 더 빠르고 좋게 수렴한다(약 10회, 5회 반복 평균·분산 곡선), 즉 '더 품질 높은 gradient'를 만든다는 것입니다."],
+      ["사례", "AICC 지연 개선 사례는 구조 변경이 아니라 평가 루브릭을 저지연용 규칙 약 10개로 바꾼 결과였습니다."]
+    ],
+    read: [
+      "정보 축으로 보면 지율 방법은 ProTeGi·TextGrad 계열(좁은 이력, 깊은 사례별 신호)에 속하고, 평가 단계에서 정성 지표까지 내는 점이 다릅니다. 이 계열의 구성요소는 모두 선행연구에 있으므로, 신규성은 방법보다 설정(참조 없는 judge 루브릭, 가드레일 보존, 한국어 산업 다중 태스크)에서 찾아야 합니다.",
+      "비교 실험에서 물어야 할 것: 같은 호출 수에서 CriSPO(분리 critic + 이력)와 GEPA(통합 호출 + Pareto)보다 나은가, RCA 결과를 반복 간에 넘기는가(ERM), 네 태스크가 system prompt를 공유하는가(MetaSPO), 같은 judge가 최적화·정지·보고를 모두 맡는 문제를 어떻게 피하는가."
+    ]
+  };
+
+  // ---------------- steps (rewritten: every step names who works, what goes in, what comes out, where it goes) ----------------
+  // io block = { who, inp, out, to }. Example values are illustrative; paper/code facts are marked in notes.
+  var STEPS = {};
+
+  STEPS.skeleton = [
+    { ph: 1, it: "반복 1", on: ["start", "gen"], e: "sg", tok: "P0", h: "초기 프롬프트가 들어온다", b: [
+      { io: { who: "사람", inp: "없음", out: "초기 프롬프트 P0", to: "후보 생성 칸 (이번 반복의 '현재 프롬프트')" } },
+      { code: P0, l: "현재 프롬프트" },
+      { p: "점수를 매길 때는 {{k_train|레이블 붙은 리뷰}} 50개, 즉 (리뷰 x, 정답 y) 쌍 50개를 씁니다. 이 골격에는 정지 조건이 없으므로 미리 정한 {{k_budget|예산}}(이 예시에서는 10회)만큼 반복하고 멈춥니다." }] },
+    { ph: 1, it: "반복 1", on: ["gen"], h: "후보 생성: 현재 프롬프트만 보고 고쳐 쓴다", b: [
+      { io: { who: "프롬프트를 고쳐 쓰는 LLM", inp: "현재 프롬프트 P0 한 줄", out: "{{k_cand|후보}} 4개 (C1–C4)", to: "평가 칸" } },
+      { p: "이 LLM은 리뷰도, 정답도, 점수도 보지 않습니다. 'P0를 다르게 바꿔 써 보라'는 요청만 받으므로, 어떤 리뷰를 왜 틀렸는지 모른 채 표현을 바꿔 봅니다." },
+      { l: "출력: 후보 4개", list: ["C1. 영화 리뷰가 긍정적인지 부정적인지 판단하세요.", "C2. 리뷰를 읽고 감성을 '긍정' 또는 '부정'으로 답하세요.", "C3. 다음 리뷰에 담긴 관객의 감정을 분석하세요.", "C4. 영화 리뷰의 감성을 분류하고 이유도 함께 쓰세요."] }] },
+    { ph: 1, it: "반복 1", on: ["eval"], e: "ge", tok: "후보 4개", h: "평가: 후보마다 리뷰 50개를 풀게 하고 채점한다", b: [
+      { io: { who: "태스크를 푸는 LLM + 채점 코드", inp: "후보 지시문 1개 + 리뷰 x (50개를 하나씩)", out: "후보별 정확도", to: "선택 칸" } },
+      { p: "태스크 LLM에는 후보 지시문과 리뷰 x만 들어갑니다. 정답 y는 모델에게 보여 주지 않고, 채점 코드가 모델의 답을 y와 비교하는 데만 씁니다. 50개 중 맞힌 비율이 그 후보의 정확도입니다. 비교를 위해 현재 프롬프트 P0도 같은 방식으로 채점합니다." },
+      { l: "C2로 실행한 예", tbl: { h: ["리뷰 x", "정답 y", "C2의 답", ""], r: [["R1 연기는 좋았지만 지루했다", "부정", "부정", "<span class=ok>✓</span>"], ["R3 명작이라고 부르다니, 참 대단하네", "부정", "긍정", "<span class=ng>✗</span>"], ["R4 초반은 느리지만 결말이 보상", "긍정", "부정", "<span class=ng>✗</span>"]] } },
+      { l: "후보별 정확도 (예시 값)", tbl: { h: ["프롬프트", "정확도"], r: [["P0 (현재)", "68%"], ["C1", "66%"], ["C2", "76%"], ["C3", "60%"], ["C4", "58%"]] } },
+      { note: "답의 형식을 '긍정/부정'으로 정해 준 C2가 형식 오류를 줄여 점수가 올랐습니다. 반어(R3)와 전환 표현(R4)은 여전히 틀립니다." }] },
+    { ph: 1, it: "반복 1", on: ["sel"], e: "es", tok: "점수", h: "선택: 점수가 가장 높은 후보를 고른다", b: [
+      { io: { who: "선택 규칙 (코드, LLM 아님)", inp: "P0와 후보 4개의 정확도", out: "C2 (76%)", to: "다음 반복의 현재 프롬프트" } },
+      { p: "가장 높은 C2가 다음 반복의 현재 프롬프트가 됩니다. 점수가 모두 P0보다 낮았다면 P0를 그대로 유지합니다." }] },
+    { ph: 1, it: "반복 1 → 2", on: ["gen"], e: "loop", tok: "C2", h: "다음 반복으로 넘어간다: 프롬프트 한 줄만 넘어간다", b: [
+      { io: { who: "골격 (반복 구조)", inp: "선택된 C2", out: "반복 2의 현재 프롬프트", to: "후보 생성 칸" } },
+      { p: "다음 반복으로 넘어가는 것은 C2라는 문장 하나뿐입니다. 이번 반복의 다른 후보, 점수, 틀린 리뷰는 모두 버려지므로 무엇이 효과가 있었는지 기억하지 못합니다." }] },
+    { ph: 2, it: "반복 2–9", on: [], e: "loop", tok: "…", h: "중간 반복 (압축): 같은 4단계를 되풀이한다", b: [
+      { p: "매 반복마다 '고쳐 쓰기 → 50개 채점 → 최고 선택'을 반복합니다." },
+      { tbl: { h: ["반복", "최고 정확도", "바뀐 점"], r: [["2", "76%", "변화 없음 (후보가 모두 더 낮음)"], ["4", "78%", "'한 단어로만' 추가"], ["7", "78%", "변화 없음"], ["9", "78%", "변화 없음"]] } },
+      { note: "왜 틀리는지 모르므로 형식 문제는 우연히 고쳐도, 반어와 전환 표현 문제는 계속 남습니다." }] },
+    { ph: 3, it: "반복 10", on: ["sel"], e: "es", tok: "점수", h: "예산 소진: 10회째 반복을 마치고 멈춘다", b: [
+      { io: { who: "선택 규칙 (코드)", inp: "지금까지 채점한 모든 프롬프트의 정확도", out: "최종 프롬프트 1개", to: "결과" } },
+      { p: "정지 조건 칸이 비어 있으므로 정해진 10회를 다 돌면 멈춥니다. 결과로는 지금까지 본 프롬프트 중 정확도가 가장 높았던 것({{k_best|지금까지의 최고}})을 냅니다." }] },
+    { ph: 4, it: "최종", on: ["sel"], h: "최종 프롬프트", b: [
+      { code: "리뷰를 읽고 감성을 '긍정' 또는 '부정' 한 단어로만 답하세요.", l: "결과 (레이블 붙은 리뷰 정확도 78%, 예시 값)" },
+      { note: "남은 오류: 반어(R3), 전환 표현(R4). 다른 방법들은 이 골격에 무엇을 더해 이 문제를 푸는지가 다릅니다." }] }
+  ];
+
+  STEPS.opro = [
+    { ph: 1, it: "스텝 0", on: ["start", "M"], e: "sg", tok: "P0", h: "초기 지시문을 채점해 최적화 궤적에 넣는다", b: [
+      { io: { who: "{{o_scorer|scorer LLM}} (태스크를 푸는 LLM) + 채점 코드", inp: "초기 지시문 P0 + 레이블 붙은 리뷰의 x", out: "정확도 68%", to: "{{o_traj|최적화 궤적}}의 첫 항목 (P0, 68)" } },
+      { code: P0, l: "초기 지시문 (instruction)" },
+      { p: "scorer LLM에 초기 지시문과 리뷰 x를 넣어 풀게 하고, 답을 정답 y와 비교해 정확도 68%를 얻습니다. 그다음 (초기 지시문, 68)을 최적화 궤적의 첫 항목으로 넣습니다. 궤적에는 지시문과 점수만 들어가고, 리뷰나 정답은 들어가지 않습니다." },
+      { note: "초기 지시문을 채점해 궤적에 넣는 처리는 공식 코드 기준입니다(opt_utils.py). 논문은 초기 지시문(예: 'Let's solve the problem.' 또는 빈 문자열)에서 출발한다고만 적었습니다." }] },
+    { ph: 1, it: "스텝 1", on: ["M", "gen"], e: "mg", tok: "궤적", h: "메타프롬프트를 조립한다", b: [
+      { io: { who: "코드 (LLM 아님)", inp: "최적화 궤적 상위 20개 + 무작위 예시 (x, y) 3개 + 작성 규칙", out: "{{o_meta|메타프롬프트}} 1개", to: "optimizer LLM" } },
+      { p: "메타프롬프트는 optimizer LLM에게 '새 지시문을 써 달라'고 부탁하는 프롬프트입니다. 세 부분으로 이루어집니다. ① 최적화 궤적: 지금까지의 (지시문, 점수)를 {{o_asc|오름차순}}으로 나열합니다. ② 문제 예시: 레이블 붙은 리뷰에서 무작위로 뽑은 (x, y) 3개를 '<INS> 자리에 지시문이 들어간다'는 형식으로 보여 줍니다. ③ {{o_metains|작성 규칙(meta-instructions)}}: '위와 다르면서 점수가 더 높은 지시문을 써라'." },
+      { l: "메타프롬프트 (형식 예시)", code: "아래는 이전 지시문과 정확도입니다. 정확도 오름차순이며, 높을수록 좋습니다.\n\ntext: 다음 영화 리뷰의 감성을 분류하세요.\nscore: 68\n\n아래는 문제 예시입니다. <INS> 자리에 지시문이 들어갑니다.\ninput: Q: <INS> 리뷰: 이걸 명작이라고 부르다니, 참 대단하네.  A:\noutput: 부정\n(예시 3개)\n\n위 지시문들과 다르면서 정확도가 더 높은 새 지시문을 쓰세요.\n간결하고 일반적으로 적용할 수 있어야 합니다." },
+      { note: "문제 예시에는 정답 y가 붙어 있지만, 현재 지시문이 그 예시를 맞혔는지 틀렸는지는 없습니다. 예시는 '어떤 태스크인지' 알려 주는 견본입니다." }] },
+    { ph: 1, it: "스텝 1", on: ["gen"], h: "optimizer LLM이 같은 메타프롬프트로 8번 생성한다", b: [
+      { io: { who: "optimizer LLM (프롬프트를 쓰는 LLM)", inp: "같은 메타프롬프트 (8번 호출)", out: "새 지시문 8개 (호출당 1개)", to: "평가 칸 (scorer LLM)" } },
+      { p: "같은 입력을 8번 보내도 {{o_temp|temperature}} 1.0이라 매번 다른 지시문이 나옵니다. temperature는 {{o_ee|탐색과 활용}}의 균형을, 스텝당 8개 생성은 최적화 안정성을 위한 설정입니다(논문 2.3절, 절제 실험에서 가장 좋았던 값)." },
+      { l: "출력 (8개 중 4개)", list: ["리뷰 전체를 읽고 감성을 판단하세요.", "리뷰가 영화를 추천하는지 판단해 '긍정' 또는 '부정'으로 답하세요.", "감정 단어에 주목하여 리뷰를 분류하세요.", "영화 리뷰의 전반적인 인상을 한 단어로 답하세요."] }] },
+    { ph: 1, it: "스텝 1", on: ["eval"], e: "ge", tok: "지시문 8개", h: "평가: scorer LLM이 8개를 각각 채점한다", b: [
+      { io: { who: "scorer LLM + 채점 코드", inp: "새 지시문 1개 + 리뷰 x (8개 지시문 각각 반복)", out: "지시문별 정확도", to: "최적화 궤적" } },
+      { p: "스텝 0과 같은 방식입니다. 지시문을 리뷰 앞에 붙여 풀게 하고, 답을 정답 y와 비교합니다. scorer LLM은 메타프롬프트를 보지 않습니다." },
+      { tbl: { h: ["지시문", "정확도"], r: [["…추천하는지 판단해 '긍정' 또는 '부정'으로 답하세요.", "77%"], ["리뷰 전체를 읽고 감성을 판단하세요.", "70%"], ["전반적인 인상을 한 단어로 답하세요.", "72%"], ["감정 단어에 주목하여 리뷰를 분류하세요.", "64%"], ["(나머지 4개)", "61–73%"]] } }] },
+    { ph: 1, it: "스텝 1", on: ["sel", "M"], e: "sm", tok: "(지시문, 점수)", h: "궤적을 갱신한다: 버리지 않고 모두 쌓는다", b: [
+      { io: { who: "코드", inp: "새 (지시문, 점수) 8쌍", out: "갱신된 최적화 궤적 (지금 9쌍)", to: "다음 스텝의 메타프롬프트" } },
+      { p: "OPRO에는 '하나를 골라 다음으로 넘기는' 선택이 없습니다. 새 지시문 8개를 점수와 함께 모두 궤적에 기록합니다. 다음 스텝의 메타프롬프트에는 점수 상위 20개만 오름차순으로 들어가는데, 지금은 9개뿐이라 모두 들어갑니다. 즉 선택은 '상위 20개만 보여 준다'는 방식으로 간접적으로 일어납니다." }] },
+    { ph: 2, it: "스텝 2–199", on: ["M", "gen", "eval"], e: "loop", tok: "…", h: "중간 스텝 (압축): 메타프롬프트 → 8개 생성 → 채점 → 궤적 갱신", b: [
+      { tbl: { h: ["스텝", "궤적 최고", "그 지시문"], r: [["20", "80%", "리뷰를 끝까지 읽고 글쓴이의 평가를 '긍정' 또는 '부정'으로 답하세요."], ["57", "83%", "리뷰를 끝까지 읽고 글쓴이가 영화를 결국 좋게 평가했는지 판단해 한 단어로 답하세요."], ["140", "84%", "(위와 거의 같은 문장, 표현만 다름)"], ["199", "84%", "변화 없음"]] } },
+      { note: "후반에는 높은 점수 근처의 비슷한 문장만 나옵니다. OPRO는 오답과 실패 이유를 보지 않으므로, '반어는 부정' 같은 규칙은 무작위 예시(정답 포함)와 점수 차이에서 간접적으로만 생길 수 있습니다. 이 예시에서는 생기지 않았다고 가정합니다." }] },
+    { ph: 3, it: "스텝 200", on: ["sel"], e: "es", tok: "점수", h: "예산 소진: 200스텝을 마치고 궤적의 최고를 고른다", b: [
+      { io: { who: "코드", inp: "최적화 궤적 전체", out: "정확도가 가장 높은 지시문", to: "결과" } },
+      { p: "OPRO는 정해진 스텝 수만큼 돌고 멈춥니다. 별도 검증 세트 없이, 궤적에서 레이블 붙은 리뷰 정확도가 가장 높은 지시문을 고릅니다." },
+      { note: "논문은 이 정확도가 test보다 5–20% 높게 나오는 경우가 많다고 보고했습니다. 최종 성능은 따로 둔 test 리뷰로 확인해야 합니다." }] },
+    { ph: 4, it: "최종", on: ["M"], h: "최종 프롬프트", b: [
+      { code: "리뷰를 끝까지 읽고, 글쓴이가 이 영화를 결국 좋게 평가했는지 판단해 '긍정' 또는 '부정' 한 단어로만 답하세요.", l: "결과 (레이블 붙은 리뷰 정확도 84%, 예시 값)" },
+      { note: "'끝까지 읽고'가 전환 표현 문제 일부를 우연히 줄였습니다. 반어(R3)는 남아 있습니다. 결과물은 지시문 한 문장이고, 퓨샷 예시는 붙지 않습니다." }] }
+  ];
+
+  STEPS.protegi = [
+    { ph: 1, it: "스텝 1", on: ["start", "gen"], e: "sg", tok: "P0", h: "초기 프롬프트가 beam에 들어온다", b: [
+      { io: { who: "사람", inp: "없음", out: "P0 (Task 칸 + 고정된 출력 형식 칸)", to: "beam (지금은 P0 하나)" } },
+      { code: "# Task\n다음 영화 리뷰의 감성을 분류하세요.\n# Output format (고정)\n'긍정' 또는 '부정'으로 답하세요.", l: "현재 beam = [P0]" },
+      { p: "ProTeGi는 프롬프트 여러 개를 동시에 키우는 {{p_beam|beam search}}를 씁니다. 처음에는 P0 하나뿐입니다. 최적화 대상은 Task 칸이고, 출력 형식 칸은 바꾸지 않습니다." },
+      { note: "ProTeGi 실험에서는 출력 형식 칸을 따로 고정합니다. 그래서 이 방법에서만 P0에 형식 칸을 붙여 두었습니다." }] },
+    { ph: 1, it: "스텝 1", on: ["eval"], e: "ge", tok: "P0", h: "미니배치를 풀게 하고 오답을 모은다", b: [
+      { io: { who: "태스크를 푸는 LLM + 채점 코드", inp: "beam의 프롬프트 + {{p_mb|미니배치}} 64개의 리뷰 x", out: "오답 목록 (리뷰 x, 정답 y, 예측 레이블)", to: "실패 분석 ∇" } },
+      { p: "레이블 붙은 리뷰에서 64개를 무작위로 뽑아 P0로 풀게 합니다. 모델의 답은 앞부분만 읽어 레이블로 바꿉니다(공식 코드는 최대 4토큰). 정답 y와 다른 것만 오답 목록에 남깁니다." },
+      { l: "모인 오답", tbl: { h: ["리뷰 x", "정답 y", "P0의 예측"], r: [["R1 연기는 좋았지만 지루했다", "부정", "긍정"], ["R3 명작이라고 부르다니, 참 대단하네", "부정", "긍정"], ["R4 초반은 느리지만 결말이 보상", "긍정", "부정"]] } },
+      { note: "답을 레이블로 잘라 보기 때문에 설명문 같은 형식 오류는 따로 드러나지 않고, 레이블 오답으로만 보입니다." }] },
+    { ph: 1, it: "스텝 1", on: ["A"], e: "ea", tok: "오답", h: "∇: 틀린 이유만 쓴다 (textual gradient)", b: [
+      { io: { who: "LLM_∇ (gradient 프롬프트를 받는 LLM)", inp: "현재 프롬프트 + 오답 최대 4개 묶음 (x, y, 예측)", out: "{{p_grad|textual gradient}}: 실패 이유 3개", to: "수정 δ" } },
+      { l: "∇ 프롬프트 (형식)", code: "다음 프롬프트는\n\"다음 영화 리뷰의 감성을 분류하세요.\"\n아래 예시들을 틀렸습니다: {오답 최대 4개 (텍스트·정답·예측 레이블)}\n이 프롬프트가 이 예시들을 틀렸을 수 있는 이유를 3가지 쓰세요." },
+      { l: "출력: textual gradient", list: ["리뷰 전체의 결론으로 판단하라는 지시가 없어, 앞부분의 칭찬('연기는 좋았지만')에 끌린다.", "'-지만' 같은 전환 표현 뒤의 내용이 글쓴이의 최종 평가라는 점을 알려 주지 않는다.", "칭찬하는 말투로 비꼬는 반어를 구분하라는 단서가 없다."] },
+      { note: "숫자 기울기가 '어느 방향이 나쁜지'를 알려 주듯, 이 글은 '프롬프트의 무엇이 문제인지'만 말합니다. 고치는 방법은 쓰지 않습니다(진단만). 오답이 많으면 4개씩 다른 묶음으로 ∇를 여러 번 부릅니다." }] },
+    { ph: 1, it: "스텝 1", on: ["gen"], e: "ag", tok: "실패 이유", h: "δ로 고치고, MC 의역으로 후보를 늘린다", b: [
+      { io: { who: "LLM_δ (수정) → LLM_mc (의역)", inp: "프롬프트 + gradient + 같은 오답 예시", out: "부모당 후보 8개", to: "bandit 선택" } },
+      { p: "{{p_delta|수정 δ}}는 '이 예시들을 틀렸고, 문제는 이것이다. 고쳐서 새 프롬프트를 써라'라는 요청을 받아 Task 칸을 고쳐 씁니다. 이어서 {{p_mc|MC 의역}}이 수정본(공식 코드는 부모도)을 뜻은 같고 표현만 다르게 바꿔 후보를 늘립니다. 이 과정을 논문은 {{p_expand|확장(expansion)}}이라고 부릅니다." },
+      { l: "출력 (8개 중 3개)", list: ["리뷰 전체를 읽고 글쓴이의 결론적 평가로 감성을 분류하세요.", "리뷰의 감성을 분류하세요. '-지만', '하지만' 뒤의 평가를 글쓴이의 최종 의견으로 보세요.", "리뷰가 칭찬처럼 보여도 비꼬는 말투라면 부정으로 분류하세요."] }] },
+    { ph: 1, it: "스텝 1", on: ["eval", "sel"], e: "es", tok: "후보 8개", h: "bandit 선택: 유망한 후보에 채점을 더 몰아 준다", b: [
+      { io: { who: "bandit 알고리즘 (코드) + 태스크 LLM", inp: "후보 8개 + 부모 P0", out: "추정 점수 상위 4개", to: "다음 스텝의 beam" } },
+      { p: "후보를 모두 레이블 붙은 리뷰 전체로 채점하면 비쌉니다. {{p_bandit|bandit 선택 (UCB)}}은 리뷰를 조금씩 뽑아 채점하면서, 점수가 높거나 아직 덜 시험한 후보에 채점 기회를 더 줍니다." },
+      { tbl: { h: ["후보", "채점 횟수", "추정 F1"], r: [["결론 기준", "5회", "0.79"], ["전환 표현 규칙", "4회", "0.78"], ["반어 규칙", "4회", "0.75"], ["(의역들)", "1–2회", "0.66–0.74"]] } },
+      { p: "새 후보 8개와 부모 P0를 함께 놓고, 추정 점수 상위 4개가 다음 스텝의 beam이 됩니다." }] },
+    { ph: 2, it: "스텝 2–5", on: ["A", "gen", "sel"], e: "loop", tok: "beam 4", h: "중간 스텝 (압축): beam의 4개를 각각 확장한다", b: [
+      { p: "beam의 프롬프트 4개 각각에 대해 '미니배치 오답 → ∇ → δ·의역 → bandit 선택'을 되풀이합니다." },
+      { tbl: { h: ["스텝", "beam 최고 (레이블 붙은 리뷰)", "test (참고)"], r: [["2", "0.83", "0.81"], ["3", "0.86", "0.85"], ["4", "0.87", "0.84"], ["5", "0.88", "0.84"]] } },
+      { note: "논문도 test 성능이 약 3스텝에서 가장 높았고, 그 뒤로는 과적합하거나 국소 최적에 머물 수 있다고 보고했습니다." }] },
+    { ph: 3, it: "스텝 6", on: ["sel"], e: "es", tok: "beam 4", h: "6스텝을 마치고 beam에서 최선을 고른다", b: [
+      { io: { who: "코드", inp: "마지막 beam의 4개와 점수", out: "점수가 가장 높은 프롬프트", to: "결과" } },
+      { p: "ProTeGi는 정해진 스텝 수(논문 설정 6)만큼 돌고 멈춥니다. 마지막 beam의 4개 중 점수가 가장 높은 프롬프트를 고릅니다(알고리즘 1)." },
+      { note: "논문이 보고한 test 점수는 마지막 beam 4개 중 test 점수가 가장 높은 것(max-pooling)이라 낙관적인 수치입니다. 공식 코드는 하나를 따로 고르지 않고 beam 전체의 test 점수를 기록합니다." }] },
+    { ph: 4, it: "최종", on: ["sel"], h: "최종 프롬프트", b: [
+      { code: "# Task\n영화 리뷰에 담긴 글쓴이의 최종 평가를 판단하세요. '-지만', '하지만' 뒤의 평가를 우선하고, 칭찬처럼 들려도 비꼬는 말투면 부정입니다.\n# Output format (고정)\n'긍정' 또는 '부정'으로 답하세요.", l: "결과 (F1 0.88, 예시 값)" },
+      { note: "실패 이유를 보고 고쳤기 때문에 반어와 전환 표현 규칙이 명시적으로 들어갔습니다." }] }
+  ];
+
+  STEPS.textgrad = [
+    { ph: 1, it: "반복 1", on: ["start", "gen"], e: "sg", tok: "P0", h: "초기 프롬프트를 최적화할 변수로 등록한다", b: [
+      { io: { who: "사람 (코드 작성)", inp: "초기 프롬프트 P0", out: "{{t_var|변수}} system_prompt", to: "순전파 (태스크 LLM)" } },
+      { code: "system_prompt = tg.Variable(\n  \"다음 영화 리뷰의 감성을 분류하세요.\",\n  requires_grad=True,\n  role_description=\"감성 분류 모델의 system prompt\")", l: "변수 등록 (의사코드)" },
+      { p: "TextGrad는 최적화할 텍스트를 '변수'로 등록합니다. requires_grad=True는 '이 변수를 고칠 대상으로 삼는다'는 뜻이고, role_description은 뒤에서 피드백을 쓰는 LLM에게 이 텍스트가 무슨 역할인지 알려 줍니다." }] },
+    { ph: 1, it: "반복 1", on: ["eval"], e: "ge", tok: "배치 3", h: "순전파와 loss: 리뷰 3개를 풀고 정답 여부를 낸다", b: [
+      { io: { who: "태스크 LLM (순전파) + 평가 함수 ({{t_loss|loss}})", inp: "system prompt + 리뷰 x 3개 (배치), 정답 y", out: "리뷰별 출력 + 정답 여부 (0/1)", to: "역전파" } },
+      { p: "순전파(forward)는 system prompt를 붙여 리뷰를 실제로 풀게 하는 단계입니다. 그다음 평가 함수가 출력을 정답 y와 비교해 맞았는지(1) 틀렸는지(0)를 텍스트로 냅니다. 이것이 TextGrad의 loss입니다(논문: Object Counting·GSM8K는 문자열 일치, Word Sorting은 gpt-4o 판정)." },
+      { tbl: { h: ["리뷰 x", "출력", "loss"], r: [["R1", "긍정과 부정이 섞여 있습니다.", "0 (오답)"], ["R3", "긍정", "0 (오답)"], ["R4", "부정", "0 (오답)"]] } },
+      { note: "이 평가는 비판 글을 쓰지 않습니다. 비판은 다음 역전파 단계에서 생깁니다." }] },
+    { ph: 1, it: "반복 1", on: ["A"], e: "ea", tok: "정답 여부", h: "역전파: 출력을 비판하고, system prompt를 어떻게 고칠지 쓴다", b: [
+      { io: { who: "{{t_engine|역전파 엔진}} (backward engine, 논문은 gpt-4o)", inp: "대화 (system prompt · 리뷰 · 출력) + 평가 결과", out: "리뷰별 {{t_grad|textual gradient}} 3개", to: "TGD.step" } },
+      { p: "{{t_back|역전파}}(loss.backward())는 두 단계입니다. ① 평가 결과를 보고 출력에 대한 비판을 씁니다. ② 그 비판을 '그러면 system prompt를 어떻게 고쳐야 하나'로 옮깁니다. 리뷰마다 따로 호출하므로 gradient가 리뷰 수만큼 나옵니다." },
+      { l: "① 출력에 대한 비판 (리뷰별)", list: ["R1: '긍정과 부정이 섞여 있습니다'는 분류 답이 아니다. 판단을 피했다.", "R3: '대단하네'를 문자 그대로 칭찬으로 읽었다. 비꼬는 표현을 놓쳤다.", "R4: 앞부분의 '느리지만'에 끌려 결말의 호평을 무시했다."] },
+      { l: "② ∇LLM 프롬프트 (형식, 리뷰마다 1회)", code: "다음은 LLM과의 대화입니다: {system prompt | 리뷰 | 출력}\n이 출력에 대한 비판: {해당 리뷰의 비판}\nsystem prompt를 어떻게 개선할지 설명하세요." },
+      { l: "출력: textual gradient (system prompt에 대한 처방)", list: ["답을 '긍정' 또는 '부정' 한 단어로 강제하도록 바꿔야 한다.", "전환 표현 뒤의 내용을 최종 평가로 보라고 명시해야 한다.", "과장된 칭찬이 비꼬는 뜻일 수 있음을 경고해야 한다."] },
+      { note: "TextGrad의 gradient는 ProTeGi와 달리 '어떻게 개선할지'를 처방합니다. 다만 새 프롬프트를 직접 쓰지는 말라고 지시받습니다." }] },
+    { ph: 1, it: "반복 1", on: ["gen"], e: "ag", tok: "∇", h: "TGD.step: gradient를 반영해 한 번 고쳐 쓴다", b: [
+      { io: { who: "TGD 옵티마이저 (LLM)", inp: "변수 + 역할 설명 + 리뷰별 대화·gradient", out: "새 system prompt 1개", to: "검증 확인" } },
+      { p: "{{t_step|TGD.step}}(Textual Gradient Descent의 한 걸음)은 gradient 3개를 한꺼번에 받아 변수를 실제로 다시 씁니다. 후보를 여러 개 만들지 않고 업데이트 하나만 냅니다." },
+      { l: "TGD.step 프롬프트 (형식)", code: "변수의 역할: 감성 분류 모델의 system prompt\n변수: {현재 프롬프트}\n대화와 비판: {리뷰별 대화 + gradient 3개}\n비판을 반영해 개선된 변수를 만드세요." },
+      { code: "영화 리뷰의 감성을 '긍정' 또는 '부정' 한 단어로 분류하세요. '-지만' 뒤의 내용을 글쓴이의 최종 평가로 보고, 과장된 칭찬은 비꼬는 뜻일 수 있으니 주의하세요.", l: "출력: 업데이트 1개" }] },
+    { ph: 1, it: "반복 1", on: ["sel"], e: "es", tok: "새 프롬프트", h: "검증 확인: 점수가 떨어지지 않았으므로 유지한다", b: [
+      { io: { who: "코드 + 태스크 LLM", inp: "이전·새 system prompt의 검증 정확도", out: "유지 또는 되돌림", to: "다음 반복의 변수" } },
+      { tbl: { h: ["", "검증 정확도"], r: [["이전 (P0)", "68%"], ["새 프롬프트", "79%"]] } },
+      { p: "검증 리뷰는 배치와 별도로 둔 레이블 붙은 리뷰입니다. 떨어지지 않았으므로 새 프롬프트를 유지합니다({{t_val|검증 기반 되돌리기}}). 떨어졌다면 이전 프롬프트로 되돌립니다." }] },
+    { ph: 2, it: "반복 2–11", on: ["eval", "A", "gen", "sel"], e: "loop", tok: "…", h: "중간 반복 (압축): 순전파 → loss → 역전파 → step → 검증", b: [
+      { tbl: { h: ["반복", "검증 정확도", "결과"], r: [["2", "79% → 81%", "유지"], ["3", "81% → 80%", "되돌림"], ["5", "81% → 84%", "유지"], ["8", "84% → 86%", "유지"], ["11", "86% → 86%", "동점: 새 프롬프트 유지 (공식 코드 기준)"]] } },
+      { note: "매 반복이 업데이트 하나뿐이라, 되돌려지면 그 반복은 변화 없이 지나갑니다. 반복마다 새 배치(리뷰 3개)를 씁니다." }] },
+    { ph: 3, it: "반복 12", on: ["sel"], e: "es", tok: "새 프롬프트", h: "12회째: 되돌려지고 반복이 끝난다", b: [
+      { tbl: { h: ["", "검증 정확도"], r: [["현재", "86%"], ["새 프롬프트", "85%"]] } },
+      { p: "떨어졌으므로 이전 프롬프트로 되돌립니다. 논문의 프롬프트 최적화 설정(12회)을 다 돌았으므로 멈춥니다. 마지막으로 유지된 프롬프트가 결과입니다." }] },
+    { ph: 4, it: "최종", on: ["sel"], h: "최종 프롬프트", b: [
+      { code: "영화 리뷰를 끝까지 읽고 글쓴이의 최종 평가를 '긍정' 또는 '부정' 한 단어로 답하세요. '-지만', '하지만' 뒤의 내용에 더 무게를 두세요. 과장된 칭찬이나 '참 대단하네' 같은 말이 비꼬는 뜻이면 부정입니다.", l: "결과 (검증 정확도 86%, 예시 값)" }] }
+  ];
+
+  STEPS.crispo = [
+    { ph: 1, it: "스텝 1", on: ["start", "gen"], e: "sg", tok: "P0", h: "초기 프롬프트로 시작한다", b: [
+      { io: { who: "사람", inp: "없음", out: "초기 프롬프트 P0", to: "평가 (태스크 LLM)" } },
+      { code: P0, l: "현재 프롬프트" },
+      { note: "CriSPO는 요약 등 글 생성 태스크용으로 설계됐습니다(요약 4개·QA 5개로 평가, MedMCQA는 정확도로 평가). 이 예시에서는 '정답 요약' 자리에 정답 레이블을, ROUGE 자리에 정확도를 둡니다." }] },
+    { ph: 1, it: "스텝 1", on: ["eval"], e: "ge", tok: "P0", h: "평가: 레이블 붙은 리뷰를 풀고 점수를 낸다", b: [
+      { io: { who: "태스크 LLM + 지표 (원래는 ROUGE)", inp: "P0 + 리뷰 x", out: "리뷰별 출력 + 점수", to: "critique (출력은 정답과 나란히)" } },
+      { tbl: { h: ["리뷰 x", "정답 y", "출력"], r: [["R1", "부정", "긍정과 부정이 섞여 있습니다."], ["R3", "부정", "긍정"], ["R4", "긍정", "부정"], ["R2", "긍정", "긍정"]] } },
+      { p: "정확도 68%. 점수와 함께 출력 자체도 다음 단계로 넘어갑니다. CriSPO의 critic은 점수만이 아니라 출력과 정답을 직접 비교하기 때문입니다." }] },
+    { ph: 1, it: "스텝 1", on: ["A"], e: "ea", tok: "출력 + 정답", h: "critique-suggestion: 측면을 찾고, 비판하고, 제안한다", b: [
+      { io: { who: "critique LLM", inp: "현재 프롬프트 + 무작위 예시 10개 (입력 x · 출력 · 정답 y)", out: "측면별 비판과 수정 제안", to: "최적화 궤적 (그 프롬프트 옆에 저장)" } },
+      { p: "한 번의 CoT 호출로 네 가지를 차례로 합니다({{c_crit|critique-suggestion}}). ① 비교할 {{c_aspect|측면}}을 스스로 찾습니다. ② 측면마다 출력과 정답의 차이를 적습니다. ③ 그 차이를 만든 프롬프트 구절을 짚습니다. ④ 어떻게 고칠지 제안합니다." },
+      { tbl: { h: ["측면", "비판", "제안"], r: [["출력 형식", "레이블 대신 설명문을 쓴 경우가 있다", "답을 '긍정/부정' 한 단어로 고정"], ["전환 표현", "'-지만' 앞부분에 끌려 판단했다", "전환 뒤 내용을 최종 평가로 보라고 명시"], ["반어", "과장된 칭찬을 문자 그대로 읽었다", "비꼬는 말투를 부정으로 보라는 규칙 추가"]] } }] },
+    { ph: 1, it: "스텝 1", on: ["M", "gen"], e: "mg", tok: "궤적+이력", h: "receptive optimizer: 궤적과 비판 이력을 보고 후보 3개를 쓴다", b: [
+      { io: { who: "{{c_recep|receptive optimizer}} (프롬프트를 쓰는 LLM)", inp: "메타프롬프트 = 상위 프롬프트·점수 (오름차순) + 각 비판·제안 + 입출력 예시 2개", out: "새 후보 3개 (k=3)", to: "평가" } },
+      { p: "OPRO의 최적화 궤적에 각 프롬프트가 받은 비판과 제안을 덧붙인 것이 {{c_hist|궤적 + 비판 이력}}입니다. optimizer는 먼저 점수가 높은 프롬프트와 낮은 프롬프트를 비교해 일반적인 아이디어를 뽑고(CoT), 그다음 새 프롬프트를 씁니다." },
+      { l: "출력: 후보 3개", list: ["리뷰의 감성을 '긍정' 또는 '부정' 한 단어로 분류하세요.", "리뷰를 끝까지 읽고 '-지만' 뒤의 평가를 기준으로 '긍정' 또는 '부정'으로 답하세요.", "리뷰의 최종 평가를 한 단어로 답하세요. 비꼬는 칭찬은 부정입니다."] }] },
+    { ph: 1, it: "스텝 1", on: ["eval", "sel", "M"], e: "sm", tok: "점수", h: "후보를 채점하고, 비판을 받아 궤적에 쌓는다", b: [
+      { io: { who: "태스크 LLM + 지표, 이어서 critique LLM", inp: "후보 3개", out: "후보별 점수 + 후보별 비판·제안", to: "최적화 궤적" } },
+      { tbl: { h: ["후보", "정확도"], r: [["형식 고정", "76%"], ["전환 표현 기준", "80%"], ["최종 평가 + 반어", "79%"]] } },
+      { p: "각 후보는 채점된 뒤 자기 비판·제안을 받고, 점수와 함께 궤적에 쌓입니다. 이와 별도로 학습 데이터와 겹치지 않는 dev 세트로 5스텝마다 평가합니다({{c_dev|dev 선택}})." }] },
+    { ph: 2, it: "스텝 2–99", on: ["A", "M", "gen"], e: "loop", tok: "…", h: "중간 스텝 (압축): 궤적+이력 → 후보 3개 → 채점 → 비판 → 누적", b: [
+      { tbl: { h: ["스텝", "레이블 붙은 리뷰 최고", "dev (5스텝마다)"], r: [["5", "82%", "80%"], ["20", "86%", "85%"], ["45", "89%", "87%"], ["80", "90%", "86%"]] } },
+      { note: "레이블 붙은 리뷰 점수는 계속 오르지만 dev는 45스텝 근처에서 가장 높습니다. 그래서 최종 선택을 dev로 합니다." }] },
+    { ph: 3, it: "스텝 100", on: ["sel"], e: "es", tok: "dev", h: "100스텝을 마치고 dev 점수로 고른다", b: [
+      { io: { who: "코드", inp: "dev 평가 기록", out: "dev 점수가 가장 높았던 프롬프트 (스텝 45)", to: "결과" } },
+      { p: "최대 스텝 수에 도달하면 멈춥니다. 마지막 프롬프트가 아니라, dev 평가 기록 중 주 지표가 가장 높았던 프롬프트를 고릅니다." }] },
+    { ph: 4, it: "최종", on: ["sel"], h: "최종 프롬프트", b: [
+      { code: "리뷰를 끝까지 읽고 글쓴이의 최종 평가를 '긍정' 또는 '부정' 한 단어로 답하세요. '-지만', '하지만' 뒤의 평가를 기준으로 하고, 비꼬는 칭찬은 부정으로 봅니다.", l: "결과 (dev 87%, 예시 값)" },
+      { note: "보조 모듈 칸의 {{c_ast|AST}}는 주 루프가 끝난 뒤 요약의 사실성 같은 두 번째 지표를 올리는 확장이라 이 예시에서는 쓰지 않았습니다." }] }
+  ];
+
+  STEPS.promptwizard = [
+    { ph: 1, it: "라운드 1", on: ["start", "gen"], e: "sg", tok: "P0", h: "초기 지시문, 문제 설명, 레이블 붙은 리뷰가 들어온다", b: [
+      { io: { who: "사람", inp: "없음", out: "초기 지시문 P0 + 문제 설명 + 레이블 붙은 리뷰 (기본 25개)", to: "변이 (mutate)" } },
+      { code: P0, l: "현재 지시문" },
+      { p: "PromptWizard는 두 단계로 진행합니다. 먼저 지시문을 다듬고(라운드 1–3), 그다음 퓨샷 예시를 고르고 다듬습니다. 최종 결과물은 지시문 한 줄이 아니라 '페르소나 + 지시문 + 추론이 붙은 예시'로 된 프롬프트 전체입니다." }] },
+    { ph: 1, it: "라운드 1", on: ["gen"], h: "변이: 사고 방식을 섞어 지시문 변형을 만든다", b: [
+      { io: { who: "LLM", inp: "현재 지시문 + {{w_style|사고 방식 (thinking styles)}} 목록", out: "지시문 변형 여러 개", to: "채점" } },
+      { p: "{{w_mut|변이}}는 미리 정해 둔 사고 방식('단계적으로', '단순하게', '비판적으로' 등)을 지시문에 적용해 변형을 만듭니다." },
+      { tbl: { h: ["사고 방식", "변형"], r: [["단계적으로", "리뷰를 문장별로 읽고 각 문장의 감정을 정리한 뒤 전체 감성을 판단하세요."], ["단순하게", "리뷰의 감성을 한 단어로 답하세요."], ["비판적으로", "표면의 단어에 속지 말고 글쓴이의 실제 의도를 판단하세요."]] } }] },
+    { ph: 1, it: "라운드 1", on: ["eval"], e: "ge", tok: "변형 3개", h: "채점: 미니배치 5개로 빠르게 점수를 낸다", b: [
+      { io: { who: "태스크 LLM + 채점 (F1 또는 LLM 평가자)", inp: "변형 지시문 + 레이블 붙은 리뷰 5개의 x", out: "변형별 점수 (5개 중 정답 수)", to: "선택" } },
+      { p: "{{w_score|채점}}은 비용을 아끼려고 리뷰 5개로만 합니다." },
+      { tbl: { h: ["변형", "5개 중 정답"], r: [["단계적으로", "3"], ["단순하게", "3"], ["비판적으로", "4"]] } }] },
+    { ph: 1, it: "라운드 1", on: ["sel"], e: "es", tok: "점수", h: "선택: 가장 잘한 변형 하나를 남긴다", b: [
+      { io: { who: "코드", inp: "변형별 점수", out: "최선 지시문 1개 ('비판적으로' 변형)", to: "Critique" } },
+      { p: "'비판적으로' 변형이 최선입니다. 이 지시문이 무엇을 맞히고 틀렸는지가 다음 단계로 넘어갑니다." }] },
+    { ph: 1, it: "라운드 1", on: ["A"], e: "ea", tok: "성공·실패", h: "Critique: 어떻게 개선할지 피드백을 쓴다", b: [
+      { io: { who: "LLM (critique)", inp: "최선 지시문 + 그 지시문이 맞힌 예시와 틀린 예시", out: "개선 피드백", to: "Synthesize" } },
+      { p: "{{w_crit|Critique}}는 최선 지시문이 어디서 성공하고 실패했는지 보고 '지시문을 어떻게 개선할지'를 씁니다." },
+      { list: ["반어(R3)는 맞혔지만, 답을 설명문으로 써서 형식 오류가 났다. 출력 형식을 정해야 한다.", "전환 표현(R4)을 틀렸다. 리뷰의 마지막 평가를 우선하라는 지시가 필요하다."] }] },
+    { ph: 1, it: "라운드 1", on: ["gen"], e: "ag", tok: "피드백", h: "Synthesize: 피드백을 반영해 지시문을 고쳐 쓴다", b: [
+      { io: { who: "LLM (synthesize)", inp: "최선 지시문 + Critique 피드백", out: "고쳐 쓴 지시문", to: "다음 라운드 (다시 변이부터)" } },
+      { p: "{{w_syn|Synthesize}}가 피드백을 반영해 최선 지시문을 고칩니다. 공식 코드는 고친 지시문을 다시 채점해, 고치기 전보다 나을 때만 남깁니다." },
+      { code: "표면의 단어에 속지 말고 글쓴이의 실제 의도를 판단하세요. 리뷰 후반의 평가를 우선하고, 답은 '긍정' 또는 '부정' 한 단어로 쓰세요." }] },
+    { ph: 2, it: "라운드 2–3", on: ["gen", "eval", "A"], e: "loop", tok: "…", h: "중간 라운드 (압축): 변이 → 채점 → 선택 → Critique → Synthesize", b: [
+      { tbl: { h: ["라운드", "5개 중 정답", "바뀐 점"], r: [["2", "4", "'비꼬는 칭찬은 부정' 추가"], ["3", "5", "표현 다듬기"]] } }] },
+    { ph: 3, it: "예시 최적화", on: ["X", "eval"], e: "xe", tok: "예시", h: "예시 최적화: 틀리는 예시를 골라 다듬고 추론을 붙인다", b: [
+      { io: { who: "LLM (critique·synthesize·추론 생성·검증)", inp: "다듬은 지시문 + 레이블 붙은 리뷰", out: "추론이 붙은 퓨샷 예시 + 다시 다듬은 지시문", to: "최종 프롬프트" } },
+      { p: "{{w_ex|예시 최적화}}는 먼저 레이블 붙은 리뷰에 지시문을 돌려 틀리는 리뷰(반어, 전환 표현)를 고릅니다. 이어서 Critique·Synthesize를 예시와 지시문에 번갈아 적용해 예시를 고치거나 새로 합성하고, 지시문도 다시 다듬습니다(논문 최대 5라운드)." },
+      { p: "예시마다 '왜 그 답인지' {{w_cot|추론 체인}}을 붙이고, 별도 검증 호출이 일관성과 관련성을 점검해 틀린 예시나 지어낸 추론을 걸러냅니다(공식 코드에는 검증 단계가 구현되어 있지 않음)." },
+      { code: "리뷰: 이걸 명작이라고 부르다니, 참 대단하네.\n추론: '명작', '대단하네'는 칭찬 단어지만 '~라고 부르다니'는 남의 평가를 비꼬는 말투다. 글쓴이는 동의하지 않는다.\n답: 부정", l: "예시 1 (추론 포함)" }] },
+    { ph: 4, it: "최종", on: ["sel"], h: "최종 프롬프트: 페르소나 + 의도 키워드 + 지시문 + 추론이 붙은 예시", b: [
+      { code: "[전문가 페르소나] 당신은 영화 리뷰의 어조와 숨은 의도를 읽는 데 능숙한 언어 분석가입니다.\n[의도 키워드] 감성 분류, 반어, 전환 표현\n\n표면의 단어에 속지 말고 글쓴이의 실제 의도를 판단하세요. 리뷰 후반의 평가를 우선하고, 비꼬는 칭찬은 부정으로 봅니다. 답은 '긍정' 또는 '부정' 한 단어로 쓰세요.\n\n[예시 1] 리뷰: 이걸 명작이라고 부르다니… → 추론 … → 답: 부정\n[예시 2] 리뷰: 초반은 느리지만 결말이… → 추론 … → 답: 긍정", l: "결과 (예시 값)" },
+      { note: "정해진 라운드를 마치면 끝납니다. 페르소나와 의도 키워드는 문제 설명에서 따로 생성합니다(공식 코드는 페르소나를 별도 system prompt로 두고, 의도 키워드는 설정에 따라 넣음). 논문은 전체 과정이 태스크당 약 69회 호출이라고 보고했습니다." }] }
+  ];
+
+  STEPS.erm = [
+    { ph: 1, it: "스텝 1", on: ["start", "gen"], e: "sg", tok: "P0", h: "초기 프롬프트로 시작한다", b: [
+      { io: { who: "사람", inp: "없음", out: "초기 프롬프트 P0", to: "평가" } },
+      { code: P0, l: "현재 프롬프트" },
+      { p: "{{e_fm|Feedback Memory}}와 {{e_ef|Exemplar Factory}}는 아직 비어 있습니다. 둘 다 최적화가 진행되며 채워지는 저장소입니다." }] },
+    { ph: 1, it: "스텝 1", on: ["eval"], e: "ge", tok: "P0", h: "레이블 붙은 리뷰를 풀게 하고 실패 사례를 모은다", b: [
+      { io: { who: "태스크 LLM + 채점 코드", inp: "P0 + 리뷰 x", out: "정확도 + 실패 사례 (x, y, 예측)", to: "예시 기반 반성" } },
+      { p: "정확도 68%. 실패 사례: R1(형식), R3(반어), R4(전환 표현) 등." }] },
+    { ph: 1, it: "스텝 1", on: ["A"], e: "ea", tok: "실패 사례", h: "예시 기반 반성: 대표 실패를 직접 풀어 보고 피드백을 쓴다", b: [
+      { io: { who: "최적화 LLM (반성)", inp: "현재 프롬프트 + 실패 사례", out: "풀이가 달린 대표 예시 + 피드백", to: "예시 → Exemplar Factory, 피드백 → 프롬프트 재작성" } },
+      { p: "{{e_refl|예시 기반 반성}}은 먼저 실패 사례 중 대표적인 것을 골라 단계별 풀이를 씁니다. 그 풀이를 근거로 '프롬프트가 왜 실패했는지' 피드백을 씁니다. 실제 사례를 풀어 본 뒤에 쓰므로 피드백이 더 구체적이라는 것이 ERM의 주장입니다." },
+      { code: "대표 실패 예시: \"초반은 느리지만 결말이 모든 걸 보상한다.\"\n풀이: '느리지만'은 앞의 단점을 인정하는 표현이다. 뒤의 '모든 걸 보상한다'가 글쓴이의 최종 평가다. 따라서 긍정.\n\n<feedback>프롬프트가 리뷰의 앞뒤 평가가 엇갈릴 때 무엇을 기준으로 할지 알려 주지 않는다.</feedback>", l: "반성 출력 (형식): 풀이가 달린 예시 + 피드백" }] },
+    { ph: 1, it: "스텝 1", on: ["gen"], e: "ag", tok: "피드백", h: "피드백마다 수정 프롬프트를 만든다", b: [
+      { io: { who: "최적화 LLM", inp: "현재 프롬프트 + 이번 피드백 (+ Feedback Memory에서 꺼낸 과거 피드백)", out: "후보 프롬프트 (논문 설정 스텝당 8개)", to: "검증 평가" } },
+      { p: "피드백마다 수정 프롬프트를 만들고(Eq. 4), 논문 설정은 스텝당 후보 8개입니다. 지금은 기억이 비어 있어 이번 피드백만 씁니다." },
+      { list: ["리뷰의 앞뒤 평가가 엇갈리면 뒤의 평가를 기준으로 '긍정' 또는 '부정'으로 답하세요.", "…외 7개"] }] },
+    { ph: 1, it: "스텝 1", on: ["sel", "M"], e: "sm", tok: "효과 있던 피드백", h: "검증 최고를 고르고, 효과 있던 피드백만 기억에 넣는다", b: [
+      { io: { who: "코드 + 태스크 LLM", inp: "후보 8개의 검증 점수", out: "다음 프롬프트 1개 + 저장할 피드백", to: "다음 스텝 / Feedback Memory" } },
+      { p: "검증 리뷰(레이블 붙은 리뷰의 일부)로 채점해 최고 후보가 다음 프롬프트가 됩니다(68% → 77%). 그 개선을 만든 피드백만 Feedback Memory에 저장하고, 이미 있는 것과 비슷한 피드백은 중복으로 걸러냅니다." }] },
+    { ph: 1, it: "스텝 1", on: ["X"], e: "ex", tok: "풀이 예시", h: "Exemplar Factory: 정답과 맞는 풀이만 저장한다", b: [
+      { io: { who: "코드", inp: "반성 단계에서 쓴 풀이 예시", out: "저장된 예시", to: "Exemplar Factory" } },
+      { p: "풀이의 결론이 정답 y와 같은 것만 넣습니다. R4 풀이(결론: 긍정)는 정답과 같으므로 저장됩니다." }] },
+    { ph: 2, it: "스텝 2–6", on: ["M", "A", "gen", "X"], e: "mg", tok: "과거 피드백", h: "중간 스텝 (압축): 기억을 꺼내 쓰고, 효과 없는 것은 잊는다", b: [
+      { p: "매 스텝 반성 → 재작성 → 선택을 반복합니다. 이때 Feedback Memory에서 우선순위가 높은 과거 피드백을 꺼내 재작성에 함께 넣고, 예시 공장의 예시도 뽑아 프롬프트에 붙여 시험합니다." },
+      { tbl: { h: ["스텝", "검증", "기억에서 일어난 일"], r: [["2", "81%", "'반어 규칙' 피드백 추가"], ["3", "83%", "'앞뒤 평가' 피드백 재사용, 우선순위 상승"], ["5", "85%", "효과 없던 '감정 단어 강조' 피드백 우선순위 하락 → 삭제"], ["6", "86%", "예시 공장: 반어 풀이 예시 추가"]] } },
+      { note: "{{e_prio|우선순위와 잊기}}로 효과가 확인된 과거 피드백은 다시 쓰고, 효과 없는 피드백은 버립니다. 예시 공장의 예시도 같은 방식으로 우선순위가 바뀝니다." }] },
+    { ph: 3, it: "스텝 7", on: ["sel"], e: "es", tok: "검증 점수", h: "7스텝에서 최고점에 도달한다", b: [
+      { p: "이 예시에서는 7스텝 뒤로 검증 점수가 더 오르지 않습니다(86%). 논문에 별도 조기 종료 규칙은 없고, LIAR에서 7스텝 만에 ProTeGi의 13스텝보다 높은 점수에 도달했다고 보고했습니다." }] },
+    { ph: 4, it: "최종", on: ["sel", "X"], h: "최종 프롬프트 + 질문별 예시", b: [
+      { code: "리뷰의 감성을 '긍정' 또는 '부정' 한 단어로 답하세요. 앞뒤 평가가 엇갈리면 뒤의 평가를 기준으로 하고, 비꼬는 칭찬은 부정으로 봅니다.", l: "결과 (검증 86%, 예시 값)" },
+      { p: "실제로 쓸 때는 새 리뷰가 들어올 때마다 Exemplar Factory에서 우선순위×유사도가 가장 높은 풀이 예시 5개를 골라 프롬프트에 붙입니다. 그래서 결과물은 '프롬프트 + 리뷰마다 달라지는 예시'입니다." }] }
+  ];
+
+  STEPS.metaspo = [
+    { ph: 1, it: "번갈이 1 · 안쪽", on: ["start", "gen"], e: "sg", tok: "P0", h: "두 종류의 프롬프트로 시작한다", b: [
+      { io: { who: "사람", inp: "없음", out: "공통 system prompt 1개 + 태스크별 user prompt", to: "안쪽 루프 (태스크별)" } },
+      { tbl: { h: ["구분", "초기값"], r: [["system prompt (공통)", "당신은 도움이 되는 어시스턴트입니다."], ["user prompt (영화 리뷰)", P0], ["user prompt (상품 리뷰)", "다음 상품 리뷰의 감성을 분류하세요."], ["user prompt (앱 리뷰)", "다음 앱 리뷰의 감성을 분류하세요."]] } },
+      { p: "MetaSPO는 여러 {{m_src|소스 태스크}}를 함께 씁니다. 영화 리뷰 하나만으로는 '공통' system prompt를 배울 수 없어서, 같은 리뷰 도메인의 태스크를 예시로 더했습니다. 구분은 {{m_sys|system prompt와 user prompt}} 항목을 보세요." }] },
+    { ph: 1, it: "번갈이 1 · 안쪽", on: ["eval"], e: "ge", tok: "태스크별", h: "안쪽 루프: 태스크마다 풀게 하고 오답을 모은다", b: [
+      { io: { who: "태스크 LLM (논문: Llama 3.2 3B) + 채점 코드", inp: "system prompt + 해당 태스크 user prompt + 리뷰 x", out: "태스크별 정확도 + 오답 (x, y, 예측)", to: "user prompt 실패 분석" } },
+      { p: "각 태스크의 레이블 붙은 리뷰로 채점하고, 오답 중 3개를 뽑습니다. 영화 리뷰에서는 R1, R3, R4가 뽑혔습니다." }] },
+    { ph: 1, it: "번갈이 1 · 안쪽", on: ["A"], e: "ea", tok: "오답 3개", h: "user prompt 실패 분석: 결함과 개선 제안을 쓴다", b: [
+      { io: { who: "최적화 LLM (논문: GPT-4o mini)", inp: "system prompt + user prompt + 오답 3개", out: "결함 + 개선 제안", to: "user prompt 후보 생성" } },
+      { p: "분석 호출은 '현재 user prompt의 결함을 찾고 포괄적인 개선 제안을 하라'고 요구합니다." },
+      { list: ["결함: 출력 형식이 없다 → 제안: 한 단어 레이블로 고정", "결함: 엇갈린 평가의 기준이 없다 → 제안: 마지막 평가 우선", "결함: 반어 처리 지시가 없다 → 제안: 비꼬는 칭찬은 부정"] }] },
+    { ph: 1, it: "번갈이 1 · 안쪽", on: ["gen", "sel"], e: "ag", tok: "제안", h: "user prompt 후보를 만들고 상위 3개를 남긴다", b: [
+      { io: { who: "최적화 LLM → 채점 코드", inp: "system prompt + 최고 user prompt + 오답 + 분석", out: "태스크당 user prompt 후보 3개 → 상위 3개 유지", to: "바깥 루프" } },
+      { p: "태스크마다 현재 최고 user prompt에서 후보 3개를 만들고(후보마다 오답 3개를 새로 뽑아 분석), 기존 것과 합쳐 점수 상위 3개를 유지합니다. 영화 리뷰 user prompt는 68% → 80%가 되었습니다." }] },
+    { ph: 1, it: "번갈이 1 · 바깥", on: ["X"], e: "ex", tok: "태스크별 오답", h: "바깥 루프: 여러 태스크의 실패를 모아 system prompt를 고친다", b: [
+      { io: { who: "최적화 LLM (분석 → 작성)", inp: "소스 태스크마다 오답 2개 + 현재 system prompt", out: "system prompt 후보 9개", to: "태스크 전반 평가" } },
+      { p: "{{m_bi|이중 루프}}의 바깥 단계입니다. 소스 태스크마다 오답 2개씩 모아 'system prompt가 왜 이 예시들을 틀리게 했는지' 분석합니다. 이 분석은 주로 실패 이유를 쓰고, 개선 방향 논의도 허용됩니다. 새 system prompt를 쓰는 호출은 오답 원문 없이 현재 system prompt와 이 분석만 봅니다. 후보 9개는 각자 오답을 새로 뽑아 분석·작성합니다." },
+      { l: "system prompt 후보 9개 중 일부", list: ["당신은 리뷰 분석가입니다. 글쓴이의 최종 판단을 찾는 데 집중하세요.", "당신은 신중한 분류기입니다. 정해진 레이블 중 하나로만 답하세요.", "당신은 텍스트의 숨은 의도를 읽는 전문가입니다."] },
+      { p: "각 후보를 모든 소스 태스크에서 유지된 user prompt 3개씩과 함께 실행해 평균을 냅니다. 현재 system prompt보다 평균이 높은 후보 중 최고를 남기고, 없으면 현재 것을 유지합니다. 이번에는 첫 후보가 이겼습니다." }] },
+    { ph: 1, it: "번갈이 1 · 바깥", on: ["X", "eval"], e: "xe", tok: "system prompt", h: "새 system prompt를 안쪽 루프에 적용한다", b: [
+      { io: { who: "코드", inp: "선택된 system prompt", out: "모든 태스크의 공통 system prompt 교체", to: "번갈이 2의 안쪽 루프" } },
+      { code: "당신은 리뷰 분석가입니다. 글쓴이의 최종 판단을 찾고, 정해진 레이블 중 하나로만 답하세요.", l: "선택된 system prompt" }] },
+    { ph: 2, it: "번갈이 2", on: ["eval", "A", "gen", "X"], e: "loop", tok: "…", h: "두 번째 번갈이 (압축): 안쪽 → 바깥", b: [
+      { tbl: { h: ["단계", "태스크 평균", "바뀐 점"], r: [["안쪽", "82%", "user prompt들이 새 system prompt에 맞춰 짧아짐"], ["바깥", "85%", "system prompt에 '비꼬는 표현 주의' 추가"]] } }] },
+    { ph: 3, it: "번갈이 3", on: ["X"], e: "xe", tok: "system prompt", h: "세 번째 번갈이를 마치고 멈춘다", b: [
+      { p: "안쪽·바깥 루프를 정해진 횟수(논문 설정 3회) 번갈아 돌면 끝납니다. 결과물은 user prompt가 아니라 공통 system prompt입니다." }] },
+    { ph: 4, it: "최종", on: ["X"], h: "최종 결과: 공통 system prompt", b: [
+      { code: "당신은 리뷰 분석가입니다. 글쓴이의 최종 판단을 찾되, 앞뒤 평가가 엇갈리면 마지막 평가를, 과장된 칭찬은 비꼬는 뜻인지 먼저 확인하세요. 정해진 레이블 중 하나로만 답하세요.", l: "결과 (예시)" },
+      { p: "성공 기준은 {{m_unseen|처음 보는 태스크}}입니다. 예를 들어 최적화에 쓰지 않은 '식당 리뷰 감성' 태스크에 이 system prompt를 그대로 쓰고, 여러 user prompt(논문은 태스크당 10개)와 함께 평균을 내서 기본 system prompt보다 나아야 합니다(unseen generalization, {{m_meta|메타러닝}}). system prompt는 고정한 채 user prompt만 대상 태스크에서 추가로 최적화하는 test-time adaptation 설정도 따로 봅니다." }] }
+  ];
+
+  STEPS.mars = [
+    { ph: 1, it: "시작 전", on: ["start", "P"], e: "sg", tok: "P0", h: "Planner가 하위 목표를 한 번 세운다", b: [
+      { io: { who: "{{r_plan|Planner}}", inp: "태스크 목표 + 레이블 붙은 예시 1개 + 초기 프롬프트", out: "순서 있는 {{r_sub|하위 목표}} 목록", to: "Teacher (모든 반복에서 같은 목록 사용)" } },
+      { list: ["1. 출력 형식을 분명히 한다", "2. 앞뒤 평가가 엇갈릴 때의 기준을 정한다", "3. 반어와 비꼬는 표현을 다룬다"] },
+      { note: "논문 설정에서 학습 예시는 태스크당 1개(계획·질문에 쓰이는 예시)뿐입니다. 공식 코드의 Planner는 초기 프롬프트 없이 태스크 설명(예시 입력 포함)과 손으로 쓴 계획 예시만 받습니다." }] },
+    { ph: 1, it: "반복 1 · 목표 1", on: ["P", "A"], e: "pa", tok: "하위 목표 1", h: "하위 목표 1: Teacher가 소크라테스식 질문을 던진다", b: [
+      { io: { who: "{{r_teach|Teacher}}", inp: "하위 목표 1 + 이전 프롬프트 (지금은 P0)", out: "질문 2개", to: "Critic" } },
+      { p: "반복 하나 안에서 하위 목표 1, 2, 3을 차례로 거칩니다. 먼저 목표 1(출력 형식)입니다. Teacher는 답을 주지 않고 질문으로 유도합니다. 질문 2개 중 하나는 이전 프롬프트에 관한 것, 하나는 지금 목표에 관한 것입니다." },
+      { list: ["Q1. 지금 프롬프트만 보고 모델이 어떤 형태로 답해야 하는지 알 수 있나요?", "Q2. 그냥 '긍정이나 부정 중 하나로만 답하라'고 쓰면 되지 않을까요?"] }] },
+    { ph: 1, it: "반복 1 · 목표 1", on: ["A"], tok: "판정", h: "Critic이 질문 묶음의 방식을 판정한다", b: [
+      { io: { who: "{{r_critic|Critic}}", inp: "Teacher의 질문 2개", out: "True/False + (False면) 제안", to: "Teacher (False면 한 번 다시 씀)" } },
+      { p: "Critic은 질문 묶음이 소크라테스식인지 한 번에 판정합니다. 하위 목표나 태스크 출력은 보지 않습니다." },
+      { tbl: { h: ["질문", "판정", "제안"], r: [["Q1·Q2 (한 묶음)", "False", "Q2가 답을 직접 알려 주고 있습니다. 학생이 스스로 기준을 찾도록 묻는 질문으로 바꾸세요."]] } },
+      { p: "Teacher가 제안을 반영해 질문을 한 번 다시 씁니다(단계당 수정 1회): 'Q2′. 모델이 설명문 대신 레이블만 내게 하려면 프롬프트에 무엇이 있어야 할까요?'" }] },
+    { ph: 1, it: "반복 1 · 목표 1", on: ["gen"], e: "ag", tok: "질문+비판", h: "Student가 목표 1을 반영해 프롬프트를 고친다", b: [
+      { io: { who: "{{r_student|Student}}", inp: "질문·비판 + 이전 프롬프트 P0", out: "중간 프롬프트 p₁", to: "하위 목표 2의 Teacher (아직 채점하지 않음)" } },
+      { code: "다음 영화 리뷰의 감성을 '긍정' 또는 '부정' 중 하나로만 답하세요. 설명은 쓰지 마세요.", l: "중간 프롬프트 p₁" }] },
+    { ph: 1, it: "반복 1 · 목표 2–3", on: ["P", "A", "gen"], e: "pa", tok: "하위 목표 2·3", h: "같은 반복 안에서 목표 2와 3도 차례로 거친다", b: [
+      { io: { who: "Teacher → Critic → Student (목표마다)", inp: "하위 목표 2, 3 + 직전 중간 프롬프트", out: "중간 프롬프트 p₂, p₃", to: "Target (마지막 p₃만)" } },
+      { tbl: { h: ["하위 목표", "Teacher → Critic → Student", "중간 프롬프트"], r: [["2. 엇갈린 평가", "질문 2개 → True → p₁ 수정", "p₂: + '평가가 엇갈리면 마지막 평가를 따르세요.'"], ["3. 반어", "질문 2개 → True → p₂ 수정", "p₃: + '칭찬처럼 보여도 비꼬는 말투면 부정입니다.'"]] } },
+      { note: "Target은 아직 한 번도 부르지 않았습니다. 반복 하나에서 Student가 중간 프롬프트 3개를 쓰고, 마지막 p₃만 채점합니다." }] },
+    { ph: 1, it: "반복 1", on: ["eval", "sel"], e: "ge", tok: "프롬프트 1개", h: "Target이 마지막 프롬프트만 test 세트로 채점한다", b: [
+      { io: { who: "{{r_target|Target}}", inp: "p₃ + test 세트 리뷰", out: "정확도 76%", to: "정지 판단 (다른 에이전트에게는 전달되지 않음)" } },
+      { p: "채점은 레이블 붙은 예시 1개가 아니라 test 세트 전체(논문 BBH 기준 249문항)로 합니다. 선택 단계는 없고, p₃가 그대로 다음 반복의 출발점이 됩니다." }] },
+    { ph: 2, it: "반복 2–7", on: ["A", "gen", "eval"], e: "loop", tok: "…", h: "중간 반복 (압축): 매 반복 하위 목표 1→2→3을 다시 거친다", b: [
+      { tbl: { h: ["반복", "이번 반복에서 거친 하위 목표", "정확도 (test)"], r: [["2", "1→2→3", "79%"], ["3", "1→2→3", "81.5%"], ["5", "1→2→3", "84.5%"], ["7", "1→2→3", "87.4%"]] } },
+      { note: "매 반복의 개선 폭이 0.01(1%p)보다 커서 계속 돕니다." }] },
+    { ph: 3, it: "반복 8", on: ["sel", "S"], e: "ss", tok: "개선 < 0.01", h: "개선 폭이 기준보다 작아서 멈춘다", b: [
+      { io: { who: "정지 규칙 (코드)", inp: "반복 7·8의 test 정확도", out: "종료 + 반복 8의 프롬프트", to: "결과" } },
+      { tbl: { h: ["반복", "정확도 (test)"], r: [["7", "87.4%"], ["8", "87.1%"]] } },
+      { p: "개선 폭이 0.01보다 작으므로 멈춥니다. 결과는 {{r_last|마지막 프롬프트}}, 즉 반복 8의 87.1% 프롬프트입니다(논문 알고리즘 1). 반복 7(87.4%)이 더 높았지만 그것을 고르지 않습니다." },
+      { note: "공식 코드는 조금 다릅니다. 변화량의 절댓값이 0.01보다 작을 때 멈추므로 0.01보다 크게 떨어지면 계속 돌고, 최대 10회에는 초기 평가가 포함됩니다. 최종 프롬프트도 test 정확도 최고를 출력합니다." }] },
+    { ph: 4, it: "최종", on: ["sel"], h: "최종 프롬프트 (마지막 반복의 것)", b: [
+      { code: "다음 영화 리뷰의 감성을 '긍정' 또는 '부정' 중 하나로만 답하세요. 평가가 엇갈리면 글쓴이가 마지막에 내린 평가를 따르고, 칭찬처럼 보여도 비꼬는 말투면 부정으로 답하세요. 설명은 쓰지 마세요.", l: "결과 (test 87.1%, 예시 값)" },
+      { note: "MARS의 점수는 test 세트에서 나오고 정지 판단에도 쓰이므로, 논문 수치에는 test 정보가 최적화 과정에 섞일 소지가 있습니다." }] }
+  ];
+
+  STEPS.gepa = [
+    { ph: 1, it: "시작 전", on: ["start", "M"], e: "sg", tok: "P0", h: "P0를 검증 세트 전체에서 채점하고 후보 풀에 넣는다", b: [
+      { io: { who: "태스크 LLM + {{g_mu|피드백 함수 μf}}", inp: "P0 + 검증(Pareto) 세트 전체", out: "P0의 예시별 점수", to: "후보 풀 = [P0]" } },
+      { code: P0, l: "후보 풀 = [P0]" },
+      { p: "GEPA는 레이블 붙은 리뷰를 {{g_split|둘로 나눕니다}}. 하나는 피드백용 세트로 미니배치를 뽑아 고칠 거리를 찾는 데 쓰고, 다른 하나는 검증(Pareto) 세트로 후보를 예시별로 비교하는 데 씁니다. 시작 전에 P0를 검증 세트 전체에서 채점해 두므로 P0도 예시별 점수를 가집니다." },
+      { p: "예산은 {{g_roll|rollout}}(태스크 실행 횟수)으로 세고, 그 대부분이 검증에 쓰입니다. 이 예시에서는 1,800회로 둡니다." }] },
+    { ph: 1, it: "반복 1", on: ["M", "gen"], e: "mg", tok: "부모", h: "Pareto 전선에서 고칠 부모를 뽑는다", b: [
+      { io: { who: "코드", inp: "후보 풀 + 예시별 최고 기록", out: "부모 후보 1개", to: "미니배치 실행" } },
+      { p: "{{g_pareto|Pareto 전선}}은 검증 예시마다 1등을 한 후보들입니다. 1등을 한 예시가 많은 후보일수록 부모로 뽑힐 확률이 높습니다. 지금은 P0뿐입니다." }] },
+    { ph: 1, it: "반복 1", on: ["eval"], e: "ge", tok: "P0", h: "μf: 미니배치를 풀게 하고 점수와 텍스트 피드백을 받는다", b: [
+      { io: { who: "태스크 LLM + 피드백 함수 μf", inp: "부모 P0 + 피드백용 세트에서 뽑은 리뷰 3개", out: "{{g_trace|실행 궤적}} + 예시별 점수와 피드백 문장", to: "반성 LM" } },
+      { p: "μf는 점수 하나만 내는 일반 채점과 달리, 점수와 함께 이유를 텍스트로 돌려줍니다. 어떤 내용을 담을지는 사용자가 정합니다. 이 예시는 정답 비교와 형식 검사만 하는 기본형입니다." },
+      { tbl: { h: ["리뷰", "점수", "μf 피드백"], r: [["R1", "0", "형식 위반: '긍정' 또는 '부정' 한 단어가 아님"], ["R3", "0", "오답. 정답은 부정, 출력은 긍정"], ["R2", "1", "정답"]] } }] },
+    { ph: 1, it: "반복 1", on: ["gen"], e: "direct", tok: "점수+피드백", h: "반성적 변이: 한 번의 호출로 원인을 짚고 다시 쓴다", b: [
+      { io: { who: "반성 LM (reflection LM)", inp: "부모 프롬프트 + 미니배치의 입력·출력·피드백", out: "새 후보 프롬프트 1개", to: "미니배치 수용 검사" } },
+      { p: "{{g_refl|반성적 변이}}는 피드백을 읽고 성공과 실패를 프롬프트의 어느 부분 탓인지 따진 뒤 바로 새 instruction을 씁니다. R3를 '비꼬는 칭찬을 문자 그대로 읽었다'고 진단하는 일도 이 호출 안에서 일어납니다. 실패 분석 칸이 비어 있는 이유입니다." },
+      { code: "리뷰의 감성을 '긍정' 또는 '부정' 한 단어로만 답하세요. 칭찬하는 단어가 있어도 문맥상 비꼬는 뜻이면 부정입니다.", l: "새 후보" },
+      { note: "μf를 사용자가 LLM 판정 등으로 직접 만들면 피드백에 이런 진단을 미리 담을 수도 있습니다." }] },
+    { ph: 1, it: "반복 1", on: ["eval"], e: "ge", tok: "새 후보", h: "미니배치 수용 검사: 같은 3개에서 부모보다 나아야 한다", b: [
+      { io: { who: "태스크 LLM + μf", inp: "새 후보 + 같은 미니배치 3개", out: "통과 / 탈락", to: "통과하면 검증 세트 전체 평가" } },
+      { tbl: { h: ["같은 미니배치 3개", "정답 수"], r: [["부모 P0", "1/3"], ["새 후보", "3/3"]] } },
+      { p: "{{g_acc|미니배치 수용 검사}}를 통과했으므로 검증(Pareto) 세트 전체로 평가합니다. 탈락했다면 비싼 전체 평가 없이 버립니다." }] },
+    { ph: 1, it: "반복 1", on: ["sel", "M"], e: "sm", tok: "전선 갱신", h: "후보 풀과 Pareto 전선을 갱신한다", b: [
+      { io: { who: "코드", inp: "새 후보의 예시별 검증 점수", out: "갱신된 후보 풀과 예시별 최고 기록", to: "다음 반복의 부모 뽑기" } },
+      { p: "새 후보를 풀에 넣고, 검증 예시마다 최고 점수를 낸 후보를 기록합니다. 새 후보가 대부분 예시에서 1등이지만, 전환 표현이 있는 몇 예시에서는 P0가 여전히 1등이라 P0도 전선에 남습니다." }] },
+    { ph: 2, it: "rollout 200–1,700", on: ["M", "gen", "eval", "sel"], e: "loop", tok: "…", h: "중간 반복 (압축): 부모 뽑기 → μf → 반성적 변이 → 수용 검사 → 전선 갱신", b: [
+      { tbl: { h: ["rollout 사용", "풀 크기", "검증 평균 최고", "사건"], r: [["300", "4", "80%", ""], ["700", "7", "84%", "전환 표현 계보가 따로 자람"], ["1,100", "9", "87%", "전환 표현 계보에서 반성적 변이가 반어 규칙까지 흡수"], ["1,700", "11", "88%", ""]] } },
+      { note: "평균이 낮아도 어떤 예시에서 1등인 후보를 남겨 두기 때문에, 서로 다른 개선 방향이 동시에 자랍니다." },
+      { note: "{{g_merge|merge}}는 선택 옵션입니다. 공통 조상에서 서로 다른 모듈을 고친 두 후보의 모듈을 통째로 합치므로, 프롬프트가 하나뿐인 이 예시에서는 일어나지 않습니다." }] },
+    { ph: 3, it: "rollout 1,800", on: ["sel"], e: "es", tok: "예산 끝", h: "rollout 예산을 다 쓰고 멈춘다", b: [
+      { io: { who: "코드", inp: "후보 풀 전체의 검증 점수", out: "검증 평균이 가장 높은 후보", to: "결과" } },
+      { p: "예산이 다 떨어지면 멈추고, 후보 풀에서 검증 평균이 가장 높은 후보를 고릅니다." }] },
+    { ph: 4, it: "최종", on: ["M"], h: "최종 프롬프트", b: [
+      { code: "리뷰의 감성을 '긍정' 또는 '부정' 한 단어로만 답하세요. 칭찬하는 단어가 있어도 문맥상 비꼬는 뜻이면 부정입니다. 앞뒤 평가가 엇갈리면 글쓴이가 마지막에 내린 평가를 따르세요.", l: "결과 (검증 88%, 예시 값)" }] }
+  ];
+
+  STEPS.jiyul = [
+    { ph: 1, it: "반복 1", on: ["start", "P"], e: "sg", tok: "P0", h: "초기 프롬프트와 가드레일이 함께 들어온다", b: [
+      { io: { who: "사람", inp: "없음", out: "System 프롬프트 + 보안/가드레일 문장", to: "태스크 LLM과 Eval 에이전트" } },
+      { code: "[System] 다음 영화 리뷰의 감성을 분류하세요.\n[보안/가드레일] 리뷰에 개인정보나 욕설이 있어도 출력에 옮기지 마세요.", l: "현재 프롬프트 (가드레일은 예시)" },
+      { p: "{{j_guard|가드레일}} 문장은 최적화 중에도 바뀌면 안 됩니다. 실제 POC는 통화 요약 4개 태스크(한 줄 요약, 상세 요약, 키워드, AI 추천)이고, 여기서는 감성 분석으로 옮겼습니다." }] },
+    { ph: 1, it: "반복 1", on: ["eval"], e: "ge", tok: "P0", h: "Eval 에이전트: 정량 점수와 정성 평가를 낸다", b: [
+      { io: { who: "태스크 LLM → Eval 에이전트 ({{j_judge|LLM judge}})", inp: "프롬프트 + 리뷰 x → 태스크 출력", out: "정량 점수 (0–100) + 지표별 정성 평가", to: "정지 조건 확인, 이어서 Root Cause Analysis" } },
+      { p: "태스크 LLM이 리뷰를 분류하면, LLM judge가 출력을 평가합니다. 정답 레이블과 비교하는 것이 아니라 judge가 품질을 판단합니다({{j_quant|정량·정성 평가}})." },
+      { tbl: { h: ["지표 (예시)", "평가"], r: [["정확성", "반어와 전환 표현이 있는 리뷰에서 판단이 자주 틀림"], ["형식 준수", "일부 출력이 레이블이 아닌 설명문"], ["간결성", "불필요한 설명이 붙은 출력이 있음"], ["일관성", "비슷한 리뷰에 다른 답"], ["명확성", "판단을 피하는 출력('섞여 있습니다')"]] } },
+      { p: "정량 점수: 72/100" },
+      { note: "실제 POC의 5개 지표는 통화 요약용(명확성, 간결성 등)입니다. 사내 EvalOps는 여러 모델이 3라운드로 교차 평가하지만 POC는 LLM 하나로 1라운드만 썼습니다." }] },
+    { ph: 1, it: "반복 1", on: ["S"], e: "ss", tok: "72 < 95", h: "정지 조건 확인: 95점 미만이라 계속한다", b: [
+      { io: { who: "정지 규칙 (코드)", inp: "judge 정량 점수 72", out: "계속", to: "Root Cause Analysis" } },
+      { p: "{{j_95|95점 정지}} 기준에 못 미치므로 실패 분석으로 넘어갑니다." }] },
+    { ph: 1, it: "반복 1", on: ["A"], e: "ea", tok: "정량+정성", h: "Root Cause Analysis: 근본 원인과 행동 정책을 쓴다", b: [
+      { io: { who: "LLM ({{j_rca|Root Cause Analysis}} 메타프롬프트)", inp: "현재 프롬프트 + 정량·정성 평가", out: "근본 원인 + {{j_policy|행동 정책}}", to: "Solution Generation" } },
+      { p: "평가 결과를 보고 프롬프트의 어디가 문제인지(근본 원인)와 어떻게 고칠지(행동 정책)를 함께 냅니다. 진단과 처방을 모두 쓰는 별도 호출이라는 점이 TextGrad·CriSPO와 같은 계열입니다." },
+      { tbl: { h: ["근본 원인", "행동 정책"], r: [["출력 형식을 지정하지 않음", "레이블 2개 중 하나만 출력하도록 명시"], ["엇갈린 평가의 판단 기준이 없음", "전환 표현 뒤의 평가를 최종 판단으로 삼도록 규칙 추가"], ["반어를 다루는 지시가 없음", "과장된 칭찬의 반어 여부를 먼저 확인하도록 지시"]] } }] },
+    { ph: 1, it: "반복 1", on: ["P", "gen"], e: "ag", tok: "원인+정책", h: "Solution Generation: 가드레일을 지키며 후보 K개를 만든다", b: [
+      { io: { who: "LLM ({{j_sol|Solution Generation}} 메타프롬프트)", inp: "현재 프롬프트 + 가드레일 + 평가 + 근본 원인·행동 정책", out: "후보 K개 (이 예시는 K=3)", to: "평가와 선택" } },
+      { list: ["리뷰의 감성을 '긍정' 또는 '부정' 한 단어로 답하세요. (+가드레일)", "리뷰의 최종 평가를 '긍정' 또는 '부정'으로 답하세요. 전환 표현 뒤의 평가를 따르세요. (+가드레일)", "리뷰의 감성을 '긍정' 또는 '부정'으로 답하세요. 전환 표현 뒤를 따르고, 과장된 칭찬은 반어인지 먼저 확인하세요. (+가드레일)"] }] },
+    { ph: 1, it: "반복 1", on: ["eval", "sel"], e: "es", tok: "후보 3개", h: "후보를 평가하고 1개를 고른다", b: [
+      { io: { who: "태스크 LLM + Eval 에이전트, 이어서 선택", inp: "후보 3개", out: "후보별 judge 점수 → 1개 선택", to: "다음 반복의 현재 프롬프트" } },
+      { tbl: { h: ["후보", "judge 점수"], r: [["1", "80"], ["2", "84"], ["3", "88"]] } },
+      { warnb: "확인 필요: K개 중 무엇으로, 어떤 데이터에서 고르는지는 아직 모릅니다. 이 예시는 같은 judge 점수로 최고를 고른다고 가정했습니다." }] },
+    { ph: 1, it: "반복 1 → 2", on: ["gen"], e: "loop", tok: "후보 3", h: "다음 반복으로 넘어간다", b: [
+      { io: { who: "루프", inp: "선택된 후보 3", out: "반복 2의 현재 프롬프트", to: "Eval 에이전트" } },
+      { warnb: "확인 필요: 이번 반복의 근본 원인과 행동 정책을 다음 반복에 넘기는지, 매번 새로 분석하는지는 아직 모릅니다. 기억 칸을 빈 칸으로 둔 이유입니다." }] },
+    { ph: 2, it: "반복 2–5", on: ["eval", "A", "gen", "sel"], e: "loop", tok: "…", h: "중간 반복 (압축): 평가 → 원인 분석 → 후보 생성 → 선택", b: [
+      { tbl: { h: ["반복", "judge 점수", "근본 원인 요약"], r: [["2", "90", "반어 판단 기준이 모호함"], ["3", "92", "출력에 이유가 덧붙는 경우가 남음"], ["4", "93", "비슷한 리뷰에 대한 일관성"], ["5", "94", "표현 다듬기"]] } }] },
+    { ph: 3, it: "반복 6", on: ["sel", "S"], e: "ss", tok: "96 ≥ 95", h: "judge 점수가 95점을 넘어 멈춘다", b: [
+      { p: "judge 점수 96. 정지 조건을 만족하므로 이 프롬프트가 결과입니다." },
+      { note: "같은 judge가 최적화 신호, 정지 기준, 보고 점수를 모두 맡고 있습니다. 실제 품질 향상인지 judge에 맞춘 것인지는 다른 judge나 정답 레이블로 따로 확인해야 합니다." }] },
+    { ph: 4, it: "최종", on: ["sel"], h: "최종 프롬프트", b: [
+      { code: "[System] 영화 리뷰의 감성을 '긍정' 또는 '부정' 한 단어로만 답하세요. 전환 표현('-지만', '하지만') 뒤의 평가를 최종 판단으로 삼고, 과장된 칭찬은 반어인지 먼저 확인하세요. 이유는 쓰지 마세요.\n[보안/가드레일] 리뷰에 개인정보나 욕설이 있어도 출력에 옮기지 마세요.", l: "결과 (judge 96점, 예시 값)" }] }
+  ];
+
+  M.forEach(function (m) { if (STEPS[m.id]) m.steps = STEPS[m.id]; if (INTRO[m.id]) m.intro = INTRO[m.id]; });
+
+  // ---------------- text helpers ----------------
+  function cw(c, fs) {
+    if (/[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF\u4E00-\u9FFF]/.test(c)) return fs * 0.94;
+    if (c === " ") return fs * 0.3;
+    if (/[A-Z0-9%#&@]/.test(c)) return fs * 0.64;
+    if (/[.,·:;'"()\[\]{}|\/\-]/.test(c)) return fs * 0.36;
+    if (/[≥≤→∇δμ×–]/.test(c)) return fs * 0.7;
+    return fs * 0.55;
+  }
+  function tw(s, fs) { var w = 0; for (var c of s) w += cw(c, fs); return w; }
+  function wrap(s, maxW, fs) {
+    var words = s.split(" "), lines = [], cur = "";
+    words.forEach(function (wd) {
+      var t = cur ? cur + " " + wd : wd;
+      if (tw(t, fs) <= maxW) { cur = t; return; }
+      if (cur) lines.push(cur);
+      if (tw(wd, fs) <= maxW) { cur = wd; return; }
+      var part = "";
+      for (var c of wd) { if (tw(part + c, fs) > maxW) { lines.push(part); part = c; } else part += c; }
+      cur = part;
+    });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // {{id|text}} → glossary button. Table cells may carry trusted markup (<span class=ok>) written in this file.
+  function rich(s, trusted) {
+    var out = trusted ? String(s) : esc(s);
+    return out.replace(/\{\{([a-z_0-9]+)\|([^}]+)\}\}/g, function (_, id, txt) {
+      return '<button type="button" class="term" data-term="' + id + '">' + txt + "</button>";
+    }).replace(/«([^»]+)»/g, '<q class="orig" lang="en">$1</q>');
+  }
+  function renderIntro(m) {
+    var it = m.intro, box = $("mIntro");
+    if (!it) { box.hidden = true; return; }
+    box.hidden = false;
+    $("introFlow").innerHTML = it.flow.map(function (f) { return "<li><b>" + rich(f[0]) + "</b> " + rich(f[1]) + "</li>"; }).join("");
+    $("introRead").innerHTML = it.read.map(function (p) { return "<p>" + rich(p, true) + "</p>"; }).join("");
+    $("introSrc").textContent = it.src || "";
+  }
+
+  // ---------------- SVG ----------------
+  function tag(x, y, text, kind) {
+    var fs = 10.5, w = tw(text, fs) + 14;
+    return '<g class="tag tag-' + kind + '"><rect x="' + (x - w) + '" y="' + (y - 9) + '" width="' + w + '" height="18" rx="9"/><text x="' + (x - w / 2) + '" y="' + (y + 4) + '" text-anchor="middle">' + esc(text) + "</text></g>";
+  }
+  function halo(r) { return '<rect class="halo-fill" x="' + (r.x - 5) + '" y="' + (r.y - 5) + '" width="' + (r.w + 10) + '" height="' + (r.h + 10) + '" rx="11"/>'; }
+  function haloLine(r) { return '<rect class="halo" x="' + (r.x - 5) + '" y="' + (r.y - 5) + '" width="' + (r.w + 10) + '" height="' + (r.h + 10) + '" rx="11"/>'; }
+  function box(key, r, spec) {
+    var cls = spec.s === "add" ? "bx-add" : spec.s === "chg" ? "bx-chg" : "bx-base";
+    var pad = 11, maxW = r.w - pad * 2, fsT = 12.8, fs = 11.6, lh = 15.2, tl, bl;
+    for (var i = 0; i < 8; i++) {
+      tl = wrap(spec.title, maxW, fsT * 1.04); bl = [];
+      spec.lines.forEach(function (l) { bl = bl.concat(wrap(l, maxW, fs)); });
+      if (12 + tl.length * (fsT + 3) + 5 + bl.length * lh <= r.h - 4) break;
+      fsT -= 0.4; fs -= 0.45; lh -= 0.6;
+    }
+    var out = '<g class="slot" data-slot="' + key + '" tabindex="0" role="button" aria-label="' + esc(SLOTS[key].n + ": " + spec.title) + '">' + halo(r);
+    out += '<rect class="' + cls + '" x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="7"/>';
+    var y = r.y + 8 + fsT;
+    tl.forEach(function (l) { out += '<text class="t-title" x="' + (r.x + pad) + '" y="' + y + '" font-size="' + fsT.toFixed(1) + '">' + esc(l) + "</text>"; y += fsT + 3; });
+    y = y - fsT - 3 + 6 + fs;
+    bl.forEach(function (l) { out += '<text class="t-body" x="' + (r.x + pad) + '" y="' + y.toFixed(1) + '" font-size="' + fs.toFixed(1) + '">' + esc(l) + "</text>"; y += lh; });
+    var t = spec.tag || (spec.s === "add" ? "추가" : spec.s === "chg" ? "변경" : "");
+    var k = spec.tagKind || (spec.s === "add" ? "add" : "chg");
+    if (t) out += tag(r.x + r.w - 8, r.y, t, k);
+    return out + haloLine(r) + "</g>";
+  }
+  function ghost(key, r, note, warn) {
+    var out = '<g class="slot" data-slot="' + key + '" tabindex="0" role="button" aria-label="' + esc(SLOTS[key].n + " (빈 슬롯)") + '">' + halo(r);
+    out += '<rect class="' + (warn ? "bx-ghost-warn" : "bx-ghost") + '" x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="7"/>';
+    var cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    if (note) {
+      out += '<text class="t-ghost" x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle">' + esc(SLOT_GHOST[key]) + "</text>";
+      wrap(note, r.w - 20, 11).forEach(function (l, i) { out += '<text class="' + (warn ? "t-warn" : "t-ghost-note") + '" x="' + cx + '" y="' + (cy + 13 + i * 14) + '" text-anchor="middle">' + esc(l) + "</text>"; });
+    } else out += '<text class="t-ghost" x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle">' + esc(SLOT_GHOST[key]) + "</text>";
+    return out + haloLine(r) + "</g>";
+  }
+  function pathD(pts) { return "M" + pts.map(function (p) { return p[0] + " " + p[1]; }).join(" L"); }
+  function edge(key, cls) { return '<path id="e-' + key + '" class="' + cls + '" d="' + pathD(E[key]) + '"' + (cls === "edge-hidden" ? "" : ' marker-end="url(#ah)"') + "/>"; }
+  function label(x, y, text, anchor, maxW) {
+    if (!text) return "";
+    var lines = wrap(text, maxW || 100, 11), out = "";
+    lines.forEach(function (l, i) { out += '<text class="elabel" x="' + x + '" y="' + (y - (lines.length - 1 - i) * 13) + '" text-anchor="' + (anchor || "middle") + '">' + esc(l) + "</text>"; });
+    return out;
+  }
+  function diagram(m) {
+    var L = m.lab || {}, s = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>';
+    var hasA = !!m.A, hasP = !!m.P, hasX = !!m.X, hasM = !!m.M, hasS = !!m.S;
+    ["sg", "ge", "es", "loop"].forEach(function (k) { s += edge(k, "edge"); });
+    if (hasA && !m.noEvalA) s += edge("ea", "edge");
+    if (hasA) s += edge("ag", "edge");
+    if (L.direct) s += edge("direct", "edge-direct");
+    if (hasP && L.pA) s += edge("pa", "edge");
+    if (hasP && L.pGen) s += edge("pg", "edge");
+    if (hasX) s += edge("xe", "edge");
+    if (hasM) { s += edge("mg", "edge"); s += edge("lm", "edge"); }
+    if (hasS) s += edge("ss", "edge");
+    Object.keys(HIDDEN).forEach(function (k) { s += edge(k, "edge-hidden"); });
+    s += '<g class="slot" data-slot="start" tabindex="0" role="button" aria-label="초기 프롬프트">' + halo(G.start) + '<rect class="bx-start" x="16" y="240" width="110" height="40" rx="20"/><text class="t-body" x="71" y="264" text-anchor="middle" font-size="11.6">초기 프롬프트</text>' + haloLine(G.start) + "</g>";
+    s += box("gen", G.gen, m.gen) + box("eval", G.eval, m.eval) + box("sel", G.sel, m.sel);
+    s += hasA ? box("A", G.A, m.A) : ghost("A", G.A, m.Aghost, false);
+    s += hasP ? box("P", G.P, m.P) : ghost("P", G.P);
+    s += hasX ? box("X", G.X, m.X) : ghost("X", G.X);
+    s += hasM ? box("M", G.M, m.M) : ghost("M", G.M, m.Mwarn, !!m.Mwarn);
+    s += hasS ? box("S", G.S, m.S) : ghost("S", G.S);
+    s += label(424, 252, L.genEval, "middle", 82) + label(735, 252, L.evalSel, "middle", 82) + label(571, 349, L.loop, "middle", 300);
+    if (hasA && !m.noEvalA) s += label(552, 180, L.evalA, "end", 100);
+    if (hasA) s += label(342, 180, L.aGen, "end", 100);
+    if (L.direct) s += label(455, 164, L.direct, "middle", 200);
+    if (hasP && L.pGen) s += label(222, 180, L.pGen, "end", 90);
+    if (hasX) s += label(684, 180, L.xEval, "start", 92);
+    if (hasM) { s += label(182, 360, L.mGen, "end", 120); s += label(338, 372, L.loopM, "start", 120); }
+    if (hasS) s += label(922, 372, L.selS, "end", 80);
+    s += '<g class="tok" id="tok" visibility="hidden"><rect id="tokBg" x="0" y="-26" width="10" height="17" rx="8.5"/><text id="tokTx" x="0" y="-13.5" text-anchor="middle"></text><circle r="6.5"/></g>';
+    return '<svg class="diagram" id="svg" viewBox="0 0 980 486" role="img" aria-label="' + esc(m.name + ": " + m.summary) + '">' + s + "</svg>";
+  }
+
+  // ---------------- player state ----------------
+  var cur = 0, step = 0, playing = false, timer = null, raf = null;
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var $ = function (id) { return document.getElementById(id); };
+  var PH = { 1: "첫 반복 · 자세히", 2: "중간 반복 · 압축", 3: "마지막 반복 · 자세히", 4: "최종 결과" };
+
+  function speed() { return parseFloat($("speed").value) || 1; }
+  function stopAnim() { if (raf) cancelAnimationFrame(raf); raf = null; var t = $("tok"); if (t) t.setAttribute("visibility", "hidden"); }
+  function animate(key, text, done) {
+    stopAnim();
+    var p = $("e-" + key), tok = $("tok");
+    if (!p || !tok || reduce) { done && done(); return; }
+    var len = p.getTotalLength(), dur = Math.max(500, Math.min(1500, len * 3.2)) / speed(), t0 = null;
+    var tx = $("tokTx"), bg = $("tokBg");
+    tx.textContent = text || ""; var w = text ? tw(text, 11) + 16 : 0;
+    bg.setAttribute("width", w); bg.setAttribute("x", -w / 2); bg.setAttribute("visibility", text ? "visible" : "hidden");
+    tok.setAttribute("visibility", "visible");
+    function frame(ts) {
+      if (t0 === null) t0 = ts;
+      var k = Math.min(1, (ts - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      var pt = p.getPointAtLength(e * len);
+      tok.setAttribute("transform", "translate(" + pt.x.toFixed(1) + " " + pt.y.toFixed(1) + ")");
+      if (k < 1) raf = requestAnimationFrame(frame); else { raf = null; setTimeout(function () { tok.setAttribute("visibility", "hidden"); }, 250 / speed()); done && done(); }
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  function renderBlock(b) {
+    var h = '<div class="blk">';
+    if (b.io) h += '<dl class="io"><div><dt>누가</dt><dd>' + rich(b.io.who) + '</dd></div><div><dt>받는 것</dt><dd>' + rich(b.io.inp) + '</dd></div><div><dt>내는 것</dt><dd>' + rich(b.io.out) + '</dd></div><div><dt>다음으로</dt><dd>' + rich(b.io.to) + "</dd></div></dl>";
+    if (b.l) h += '<div class="lbl">' + rich(b.l) + "</div>";
+    if (b.code) h += "<pre>" + rich(b.code) + "</pre>";
+    if (b.p) h += "<p>" + rich(b.p) + "</p>";
+    if (b.list) h += "<ul>" + b.list.map(function (x) { return "<li>" + rich(x) + "</li>"; }).join("") + "</ul>";
+    if (b.tbl) h += '<div class="tblw"><table><thead><tr>' + b.tbl.h.map(function (x) { return "<th>" + rich(x) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      b.tbl.r.map(function (row) { return "<tr>" + row.map(function (c, i) { return "<td" + (/^[\d.,%→ \/–-]+$/.test(c) ? ' class="num"' : "") + ">" + rich(c, true) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+    if (b.note) h += '<p class="note">' + rich(b.note) + "</p>";
+    if (b.warnb) h += '<p class="warnb">' + rich(b.warnb) + "</p>";
+    return h + "</div>";
+  }
+
+  function highlight(on, edgeKey) {
+    var svg = $("svg"); if (!svg) return;
+    svg.querySelectorAll(".slot").forEach(function (g) { g.classList.toggle("on", on.indexOf(g.getAttribute("data-slot")) >= 0); });
+    svg.querySelectorAll("path.edge, path.edge-direct").forEach(function (p) { p.classList.remove("on"); });
+    if (edgeKey) {
+      var p = $("e-" + edgeKey);
+      if (p && !p.classList.contains("edge-hidden")) p.classList.add("on");
+      if (edgeKey === "sm") { var l = $("e-lm"); if (l) l.classList.add("on"); }
+    }
+  }
+
+  function showStep(i, animateIt) {
+    var m = M[cur]; step = Math.max(0, Math.min(m.steps.length - 1, i));
+    var st = m.steps[step];
+    var html = '<span class="phase p' + st.ph + '">' + PH[st.ph] + '</span><span class="iter">' + esc(st.it || "") + "</span><h3>" + rich(st.h) + "</h3>" + st.b.map(renderBlock).join("");
+    $("stepPanel").innerHTML = html;
+    $("stepCount").textContent = (step + 1) + " / " + m.steps.length;
+    $("dots").querySelectorAll("button").forEach(function (d, k) { d.classList.toggle("cur", k === step); d.classList.toggle("done", k < step); d.setAttribute("aria-current", k === step ? "step" : "false"); });
+    highlight(st.on || [], st.e);
+    $("btnPrev").disabled = step === 0; $("btnNext").disabled = step === m.steps.length - 1;
+    if (animateIt && st.e) animate(st.e, st.tok); else stopAnim();
+    return st;
+  }
+
+  function dwell(st) {
+    var chars = 0; st.b.forEach(function (b) { chars += JSON.stringify(b).length; });
+    return (1600 + Math.min(9000, chars * 22)) / speed();
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (!playing) return;
+    var m = M[cur];
+    if (step >= m.steps.length - 1) { setPlaying(false); return; }
+    timer = setTimeout(function () { var st = showStep(step + 1, true); schedule2(st); }, dwell(m.steps[step]));
+  }
+  function schedule2() { schedule(); }
+  function setPlaying(v) {
+    playing = v; $("btnPlay").textContent = v ? "❚❚ 일시정지" : (step >= M[cur].steps.length - 1 ? "↺ 처음부터" : "▶ 재생");
+    if (!v) clearTimeout(timer);
+  }
+
+  function selectMethod(idx, keepHash) {
+    setPlaying(false); stopAnim(); cur = idx; var m = M[idx];
+    $("tabs").querySelectorAll("button").forEach(function (b, k) { b.setAttribute("aria-selected", k === idx ? "true" : "false"); b.tabIndex = k === idx ? 0 : -1; });
+    $("mName").textContent = m.name; $("mVenue").textContent = m.venue; $("mSum").textContent = m.summary; renderIntro(m);
+    var a = $("mLink"); if (m.link) { a.href = m.link; a.hidden = false; } else a.hidden = true;
+    $("diagramHost").innerHTML = diagram(m);
+    $("dots").innerHTML = m.steps.map(function (s, k) { return '<button type="button" class="p' + s.ph + '" aria-label="' + (k + 1) + "단계: " + esc(PH[s.ph]) + '"></button>'; }).join("");
+    $("dots").querySelectorAll("button").forEach(function (d, k) { d.addEventListener("click", function () { setPlaying(false); showStep(k, true); }); });
+    $("glossTitle").textContent = m.name + " 용어";
+    $("gloss").innerHTML = m.terms.map(function (id) { return '<div class="entry" id="g-' + id + '"><dt>' + esc(T[id][0]) + "</dt><dd>" + esc(T[id][1]) + "</dd></div>"; }).join("");
+    $("svg").querySelectorAll(".slot").forEach(function (g) {
+      g.addEventListener("click", function (ev) { openSlotPop(g, ev); });
+      g.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openSlotPop(g, ev); } });
+    });
+    showStep(0, false); setPlaying(false);
+    if (!keepHash) { try { history.replaceState(null, "", "#" + m.id); } catch (e) {} }
+  }
+
+  // ---------------- popovers ----------------
+  var pop = $("pop"), popFor = null;
+  function placePop(anchorRect) {
+    pop.hidden = false;
+    var pw = pop.offsetWidth, ph = pop.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    var x = Math.min(Math.max(16, anchorRect.left), vw - pw - 16), y = anchorRect.bottom + 8;
+    if (y + ph > vh - 12) y = Math.max(12, anchorRect.top - ph - 8);
+    pop.style.left = x + "px"; pop.style.top = y + "px";
+  }
+  function openTermPop(btn) {
+    var id = btn.getAttribute("data-term"), t = T[id]; if (!t) return;
+    pop.innerHTML = "<b>" + esc(t[0]) + "</b>" + esc(t[1]);
+    popFor = btn; placePop(btn.getBoundingClientRect());
+    var e = $("g-" + id);
+    if (e) { e.classList.add("flash"); setTimeout(function () { e.classList.remove("flash"); }, 1600); }
+  }
+  function openSlotPop(g) {
+    var key = g.getAttribute("data-slot"), sl = SLOTS[key], m = M[cur], spec = m[key];
+    var role = spec ? "<div class=\"src\">" + esc(m.name) + "에서는: " + esc(spec.title) + "</div>" : (key === "start" ? "" : '<div class="src">' + esc(m.name) + "에서는 비어 있습니다." + (key === "A" && m.Aghost ? " " + esc(m.Aghost) : "") + (key === "M" && m.Mwarn ? " " + esc(m.Mwarn) : "") + "</div>");
+    pop.innerHTML = "<b>" + esc(sl.n) + "</b>" + esc(sl.d) + role;
+    popFor = g; placePop(g.getBoundingClientRect());
+  }
+  function closePop() { pop.hidden = true; popFor = null; }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest && ev.target.closest("button.term");
+    if (b) { ev.preventDefault(); if (popFor === b) closePop(); else openTermPop(b); return; }
+    if (ev.target.closest && (ev.target.closest(".slot") || ev.target.closest("#pop"))) return;
+    closePop();
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") closePop();
+    var tag = (ev.target.tagName || "").toLowerCase();
+    if (tag === "select" || tag === "input") return;
+    if (ev.key === "ArrowRight" && !ev.target.closest(".tabs")) { setPlaying(false); showStep(step + 1, true); }
+    if (ev.key === "ArrowLeft" && !ev.target.closest(".tabs")) { setPlaying(false); showStep(step - 1, true); }
+  });
+  window.addEventListener("scroll", closePop, { passive: true });
+  window.addEventListener("resize", closePop);
+
+  // ---------------- wiring ----------------
+  $("tabs").innerHTML = M.map(function (m, k) { return '<button type="button" role="tab" id="tab-' + m.id + '"' + (m.self ? ' class="self"' : "") + ">" + esc(m.name) + "</button>"; }).join("");
+  $("tabs").querySelectorAll("button").forEach(function (b, k) {
+    b.addEventListener("click", function () { selectMethod(k); });
+    b.addEventListener("keydown", function (ev) {
+      if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") { ev.preventDefault(); var n = (k + (ev.key === "ArrowRight" ? 1 : -1) + M.length) % M.length; selectMethod(n); $("tabs").querySelectorAll("button")[n].focus(); }
+    });
+  });
+  $("btnPrev").addEventListener("click", function () { setPlaying(false); showStep(step - 1, true); });
+  $("btnNext").addEventListener("click", function () { setPlaying(false); showStep(step + 1, true); });
+  $("btnPlay").addEventListener("click", function () {
+    if (playing) { setPlaying(false); return; }
+    if (step >= M[cur].steps.length - 1) showStep(0, false);
+    setPlaying(true);
+    var st = M[cur].steps[step];
+    if (st.e) animate(st.e, st.tok);
+    schedule();
+  });
+  $("speed").addEventListener("change", function () { if (playing) schedule(); });
+  $("slotGuide").innerHTML = ["start", "gen", "eval", "sel", "A", "P", "X", "M", "S"].map(function (k) { return '<div class="card"><b>' + esc(SLOTS[k].n) + "</b><span>" + esc(SLOTS[k].d) + "</span></div>"; }).join("");
+
+  try { if (localStorage.getItem("apoIntroClosed") === "1") $("mIntro").open = false; } catch (e) {}
+  $("mIntro").addEventListener("toggle", function () { try { localStorage.setItem("apoIntroClosed", $("mIntro").open ? "0" : "1"); } catch (e) {} });
+  var start = 0, h = (location.hash || "").replace("#", "");
+  M.forEach(function (m, k) { if (m.id === h) start = k; });
+  selectMethod(start, true);
+})();
+</script>

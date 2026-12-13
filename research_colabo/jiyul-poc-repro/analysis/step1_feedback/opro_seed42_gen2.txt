@@ -1,0 +1,8 @@
+<instruction>Read the text inside the <input> tags and produce a concise summary of its key points within <summary> tags.</instruction>
+
+=== NEW PROMPT
+Given the input:
+
+INSERT_INPUT_HERE
+
+Read the text inside the <input> tags and produce a concise summary of its key points within <summary> tags.

@@ -1,0 +1,56 @@
+<prompt>
+Here is a document:
+
+INSERT_INPUT_HERE
+
+Summarise it **exactly** as instructed below. Follow every rule; before answering, run the self‑check checklist and only output the final summary wrapped in `<summary>` tags.
+
+**Rules**
+
+1. **Length & Conciseness** – Produce a single paragraph of **3‑5 sentences**, not exceeding **80 words** in total.  
+2. **Strict Faithfulness** – Include **only** information that appears verbatim in the source. Do **not** infer motives, emotions, or any detail that is not explicitly stated.  
+3. **Full Coverage of Fact‑Bearing Turns** – Identify every factual turn (names, dates, times, amounts, actions, questions, answers) and ensure it is represented in the summary, unless it is pure small‑talk filler.  
+4. **Accurate Speaker Attribution (for dialogues)** – Preserve the correct speaker for each quoted turn (e.g., “Anna says …”). Do not re‑attribute statements; if the speaker is unclear, keep the original pronoun.  
+5. **Chronological & Coherent Structure** – Order the sentences in the same logical/temporal order as the original text. Use simple conjunctions to link ideas so the paragraph reads smoothly.  
+6. **Tag Enforcement** – Wrap **only** the final summary with `<summary>` and `</summary>` tags. No other text or markup may appear before, after, or inside the tags.  
+7. **Neutral Style & Lexical Overlap** – Use a factual, neutral tone. Avoid adjectives, judgments, or speculative language. Retain important proper nouns, numbers, and exact phrases when possible to maximise lexical overlap.  
+8. **Self‑Check Checklist** (run this internally before outputting):
+   - *Faithfulness*: Every sentence is supported verbatim by the source.
+   - *Length*: ≤ 5 sentences and ≤ 80 words.
+   - *Attribution*: All speaker references are correct.
+   - *Coverage*: All key factual turns are mentioned.
+   - *Structure*: Sentences are chronological and form one paragraph.
+   - *Tagging*: The summary is the only content inside `<summary>...</summary>`.
+
+<summary>
+[Your summary here]
+</summary>
+</prompt>
+
+=== NEW PROMPT
+Here is a document:
+
+INSERT_INPUT_HERE
+
+Summarise it **exactly** as instructed below. Follow every rule; before answering, run the self‑check checklist and only output the final summary wrapped in `<summary>` tags.
+
+**Rules**
+
+1. **Length & Conciseness** – Produce a single paragraph of **3‑5 sentences**, not exceeding **80 words** in total.  
+2. **Strict Faithfulness** – Include **only** information that appears verbatim in the source. Do **not** infer motives, emotions, or any detail that is not explicitly stated.  
+3. **Full Coverage of Fact‑Bearing Turns** – Identify every factual turn (names, dates, times, amounts, actions, questions, answers) and ensure it is represented in the summary, unless it is pure small‑talk filler.  
+4. **Accurate Speaker Attribution (for dialogues)** – Preserve the correct speaker for each quoted turn (e.g., “Anna says …”). Do not re‑attribute statements; if the speaker is unclear, keep the original pronoun.  
+5. **Chronological & Coherent Structure** – Order the sentences in the same logical/temporal order as the original text. Use simple conjunctions to link ideas so the paragraph reads smoothly.  
+6. **Tag Enforcement** – Wrap **only** the final summary with `<summary>` and `</summary>` tags. No other text or markup may appear before, after, or inside the tags.  
+7. **Neutral Style & Lexical Overlap** – Use a factual, neutral tone. Avoid adjectives, judgments, or speculative language. Retain important proper nouns, numbers, and exact phrases when possible to maximise lexical overlap.  
+8. **Self‑Check Checklist** (run this internally before outputting):
+   - *Faithfulness*: Every sentence is supported verbatim by the source.
+   - *Length*: ≤ 5 sentences and ≤ 80 words.
+   - *Attribution*: All speaker references are correct.
+   - *Coverage*: All key factual turns are mentioned.
+   - *Structure*: Sentences are chronological and form one paragraph.
+   - *Tagging*: The summary is the only content inside `<summary>...</summary>`.
+
+<summary>
+[Your summary here]
+</summary>

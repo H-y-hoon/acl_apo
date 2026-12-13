@@ -1,0 +1,23 @@
+- [Collaborator Jiyul critic APO](collaborator-jiyul-critic-apo.md) — 함지율의 critic/RCA 에이전트 APO 제안, 사용자가 맡은 novelty 검토·벤치마크 과제
+- [일반 질문은 APO 연구와 엮지 않기](no-forced-project-link.md) — 독립 질문엔 지율 연구 연관성 붙이지 말 것
+- [Jev×APO 연구 구상](jev-apo-research-idea.md) — Jev를 프롬프트 최적화에 쓰는 독립 연구, 디렉션 미정, 인접 논문 목록
+- [APO 작업 위치·코드 규칙](apo-workspace-and-coding-rules.md) — 작업은 APO 하위에서만, 코드 수정은 karpathy-guidelines 스킬로
+- [다중 시드 평가 보류](no-multiseed-runs-yet.md) — 지율 재현은 진단 단계라 시드 여러 개 돌리지 말 것
+- [정량/정성 용어](quant-vs-qual-terms.md) — 정량=자동 지표(로그 스코어 등), judge 루브릭 점수는 숫자여도 정성
+- [자명한 기본값은 묻지 않기](dont-overflag-obvious-defaults.md) — 태스크별 정량 지표 같은 건 확인 필요로 올리지 말고 기본값으로 진행
+- [실험 기록 형식](experiment-flow-summary.md) — 상세 절은 실험/목적/과정(단계만)/결과/결론 5칸 짧게, 요약 표에도 한 줄
+- [슬라이드는 랩미팅 형식](slides-plain-one-message.md) — 짧은 주제 제목+한 줄 요지, 랩미팅 순서, 한 장 한 메시지, 쉬운 말
+- [yul_collabo 공개 저장소](yul-collabo-repo.md) — 지율용 Claude Haiku 5.5 실행 저장소, git add까지, 푸시는 사용자
+- [PoC 확장 실험 단계](poc-own-extensions-phase.md) — 11.03부터 재현이 아니라 사용자 본인의 "X 추가 → 결과" 실험
+- [실험을 절 번호로 부르지 않기](no-section-numbers-in-chat.md) — "10.25"는 날짜 같다, "궤적 ① 100스텝"처럼 이름으로
+- [모델 구성 변경](model-setup-claude-llama.md) — 12.13부터 최적화기 Sonnet 4.6 생각 끔, 판정·QA Qwen, 작업 Llama 8B; 캐싱 안 함
+- [다른 세션 알림 전달 안 함](no-side-session-relays.md) — side-session 진행 알림을 원래 대화에 띄우지 말 것, 물을 때만
+- [다음 단계 박스는 한국어](wrapup-box-in-korean.md) — wrap_up recap·질문·버튼을 영어가 아닌 한국어로
+- [답변은 모두 한국어](reply-in-korean.md) — 짧은 진행 알림까지 한국어로
+- [나쁜 결과면 고쳐서 다시](iterate-on-bad-results.md) — 사전 기준에 묶이지 말고 분석·수정·재실행, 변경은 기록, test는 최종 비교에만
+- [가설 장부로 관리](hypothesis-ledger.md) — 작업 장부+보관, 키 색인·확정 사실로 확인, 결과 갈림길에서만 새 가설, 열린 가설 5개 상한
+- [비용 승인 불필요](no-cost-approval-needed.md) — 12.10부터 유료 실험도 승인·견적 없이 진행, 비용은 사후 기록만
+- [연구 토대 전제: 정답 없는 최적화](research-premise-label-free.md) — 1층은 정답 기반 방법과 대등; 12.13부터 고정 정답 3개까지 허용(유사 예시 검색은 기준선)
+- [메인이 가설 루프 관리](main-session-reviewer-role.md) — 12.10부터 메인이 공백 관리·설계·실험 배정·판정·장부 갱신, 검증 5단계
+- [실험 세션은 결과만](exp-sessions-results-only.md) — 실험 세션 메시지는 [실행 완료]·[막힘]만, 진행 보고 안 받음
+- [추가 모델은 이득이 있을 때만](no-extra-model-without-gain.md) — 12-12부터 nli(MiniCheck)는 루프에서 제외, 새 모델은 추가 이득 근거가 있어야

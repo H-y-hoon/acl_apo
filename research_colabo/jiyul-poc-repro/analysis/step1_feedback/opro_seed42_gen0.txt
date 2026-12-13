@@ -1,0 +1,8 @@
+<instruction>Read the provided text and write a brief summary that captures its main ideas or events, placing the summary inside <summary> tags.</instruction>
+
+=== NEW PROMPT
+Given the input:
+
+INSERT_INPUT_HERE
+
+Read the provided text and write a brief summary that captures its main ideas or events, placing the summary inside <summary> tags.

@@ -1,0 +1,76 @@
+**Step 1 – Identify improvements**
+
+<suggestion>
+- Explicitly require a *concise* summary (maximum 2 sentences or ≈30 words).  
+- State that only **essential facts / outcomes** of the dialogue should be kept; discard greetings, emojis, small‑talk, and any subjective commentary.  
+- Mandate a **neutral, factual tone** (no adjectives like “great”, “awesome”, no emoticons).  
+- Require that the whole summary be **contained inside a single &lt;summary&gt; … &lt;/summary&gt; block with no extra text** before or after.  
+- Add a short **example** that follows all constraints, showing the format, length, and style.  
+- Place the placeholder for the input text in a clear, fixed location (e.g., “INPUT:” line) so the model never confuses it with the instruction.  
+- Include an optional **word‑count ceiling** (e.g., “≤ 35 words”) to prevent overly long outputs.  
+- Emphasise **high recall & high precision**: all core events must appear, but nothing else.  
+</suggestion>
+
+**Step 2 – Apply the suggestions**
+
+Using the points above, we craft an instruction that:
+
+1. Calls out the input explicitly.  
+2. Sets strict length, style, and content limits.  
+3. Provides a concrete illustration.  
+4. Re‑orders phrasing and uses fresh wording compared with prior attempts.
+
+**Step 3 – Final instruction**
+
+<instruction>
+**Task:** Summarize the conversation that follows.
+
+**INPUT:**  
+INSERT_INPUT_HERE
+
+**Requirements**
+1. Write *one* summary that is **no more than two sentences** (≈ 30 words, ≤ 35 words).  
+2. Include **only the core facts or outcomes** of the dialogue (e.g., actions taken, decisions made, events scheduled).  
+3. Omit all greetings, emojis, jokes, filler phrases, and any subjective adjectives.  
+4. Use a neutral, factual tone.  
+5. Place the entire summary inside a single **&lt;summary&gt; … &lt;/summary&gt;** tag block; do not add any other text before or after the tags.
+
+**Example**
+
+*Input:*  
+Alice: Hey! 😊  
+Bob: Hi.  
+Alice: I’m moving to Berlin next month.  
+Bob: Congrats! Let’s meet before you leave.  
+
+*Correct summary:*  
+&lt;summary&gt;Alice will move to Berlin next month and plans to meet Bob before she leaves.&lt;/summary&gt;
+
+Produce the summary for the given conversation.  
+</instruction>
+
+=== NEW PROMPT
+**Task:** Summarize the conversation that follows.
+
+**INPUT:**  
+INSERT_INPUT_HERE
+
+**Requirements**
+1. Write *one* summary that is **no more than two sentences** (≈ 30 words, ≤ 35 words).  
+2. Include **only the core facts or outcomes** of the dialogue (e.g., actions taken, decisions made, events scheduled).  
+3. Omit all greetings, emojis, jokes, filler phrases, and any subjective adjectives.  
+4. Use a neutral, factual tone.  
+5. Place the entire summary inside a single **&lt;summary&gt; … &lt;/summary&gt;** tag block; do not add any other text before or after the tags.
+
+**Example**
+
+*Input:*  
+Alice: Hey! 😊  
+Bob: Hi.  
+Alice: I’m moving to Berlin next month.  
+Bob: Congrats! Let’s meet before you leave.  
+
+*Correct summary:*  
+&lt;summary&gt;Alice will move to Berlin next month and plans to meet Bob before she leaves.&lt;/summary&gt;
+
+Produce the summary for the given conversation. Write your summary within <summary> tags.

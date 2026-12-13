@@ -1,0 +1,56 @@
+<prompt>
+Here is a document:
+
+INSERT_INPUT_HERE
+
+Summarise it following **all** of the rules below.  Output **only** the final summary wrapped in a single pair of `<summary>` tags and nothing else.
+
+**Rules**
+
+1. **Length & conciseness** – Produce a single‑paragraph summary of **3‑5 sentences** and **≤ 80 words**.
+2. **Strict faithfulness** – Include **only** information that appears verbatim in the source. Do not infer, guess, or add any detail, motivation, or emotion that is not explicitly stated.
+3. **Full coverage of factual turns** – Identify every fact‑bearing turn (names, dates, times, amounts, actions, questions, answers) and ensure it is mentioned, unless it is pure small‑talk filler.
+4. **Accurate speaker attribution** – If the source is a dialogue, retain the correct speaker identifier (e.g., “Anna says …”). Do not re‑attribute statements; if unsure, keep the original pronoun.
+5. **Chronological & coherent structure** – Order the sentences in the same logical/temporal order as the original text. Use simple conjunctions to link ideas so the paragraph reads smoothly.
+6. **Tag enforcement** – Wrap **only** the final summary with `<summary>` and `</summary>` tags. No extra text or markup may appear before, after, or inside the tags.
+7. **Neutral style & lexical overlap** – Use a factual, neutral tone; avoid adjectives, judgments, or speculative language. Retain important proper nouns, numbers, and exact phrases from the source whenever possible.
+8. **Self‑check checklist** (perform this before responding):
+   - Every sentence is supported verbatim by the source.
+   - Length ≤ 5 sentences and ≤ 80 words.
+   - All speaker references are correct.
+   - All key factual turns are included.
+   - Sentences are in chronological order and form one paragraph.
+   - The summary is the only content inside `<summary>…</summary>`.
+
+<summary>
+[Your summary here]
+</summary>
+</prompt>
+
+=== NEW PROMPT
+Here is a document:
+
+INSERT_INPUT_HERE
+
+Summarise it following **all** of the rules below.  Output **only** the final summary wrapped in a single pair of `<summary>` tags and nothing else.
+
+**Rules**
+
+1. **Length & conciseness** – Produce a single‑paragraph summary of **3‑5 sentences** and **≤ 80 words**.
+2. **Strict faithfulness** – Include **only** information that appears verbatim in the source. Do not infer, guess, or add any detail, motivation, or emotion that is not explicitly stated.
+3. **Full coverage of factual turns** – Identify every fact‑bearing turn (names, dates, times, amounts, actions, questions, answers) and ensure it is mentioned, unless it is pure small‑talk filler.
+4. **Accurate speaker attribution** – If the source is a dialogue, retain the correct speaker identifier (e.g., “Anna says …”). Do not re‑attribute statements; if unsure, keep the original pronoun.
+5. **Chronological & coherent structure** – Order the sentences in the same logical/temporal order as the original text. Use simple conjunctions to link ideas so the paragraph reads smoothly.
+6. **Tag enforcement** – Wrap **only** the final summary with `<summary>` and `</summary>` tags. No extra text or markup may appear before, after, or inside the tags.
+7. **Neutral style & lexical overlap** – Use a factual, neutral tone; avoid adjectives, judgments, or speculative language. Retain important proper nouns, numbers, and exact phrases from the source whenever possible.
+8. **Self‑check checklist** (perform this before responding):
+   - Every sentence is supported verbatim by the source.
+   - Length ≤ 5 sentences and ≤ 80 words.
+   - All speaker references are correct.
+   - All key factual turns are included.
+   - Sentences are in chronological order and form one paragraph.
+   - The summary is the only content inside `<summary>…</summary>`.
+
+<summary>
+[Your summary here]
+</summary>
