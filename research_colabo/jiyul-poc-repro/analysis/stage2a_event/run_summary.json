@@ -1,0 +1,35 @@
+{
+  "started_at_utc": "2026-12-15T17:22:47.264645+00:00",
+  "ended_at_utc": "2026-12-15T17:24:10.093103+00:00",
+  "wall_seconds": 82.828,
+  "model": "qwen3.8-27b",
+  "temperature": 0,
+  "thinking": false,
+  "seed": 35,
+  "max_tokens": 8192,
+  "request_concurrency": 4,
+  "pool_size": 300,
+  "sample_size": 20,
+  "validation_revision": "6b929ff10edec703164e3ddb2e94aae058c9ab5f",
+  "sample_sha256": "e811be5cb14e315556b655fc4d9a6185427d2784e47b97fb18d6a1db799afc79",
+  "prompt_sha256": "d21f2b3a203a07b959003a8c40b35d7331cd4847943fe1f371ad34dcdbccd980",
+  "totals": {
+    "facts": 180,
+    "events": 62,
+    "dialogues_with_issues": 6,
+    "issues": 6,
+    "source_turns": 196,
+    "exactly_cited_turns": 141,
+    "ambiguity_fields": 5,
+    "requests": 20,
+    "request_failures": 0,
+    "prompt_tokens": 15862,
+    "completion_tokens": 24791,
+    "request_seconds": 261.355
+  },
+  "finish_reasons": {
+    "stop": 20
+  },
+  "external_api_cost_usd": 0,
+  "gpu_cost_usd": null
+}

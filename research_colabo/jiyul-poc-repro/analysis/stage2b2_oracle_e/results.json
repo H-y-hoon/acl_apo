@@ -1,0 +1,585 @@
+{
+  "design": {
+    "seed": 35,
+    "validation_dialogues": 300,
+    "bootstrap_draws": 10000,
+    "bootstrap_confidence": 0.95,
+    "new_llama_generations": 1200,
+    "rechecked_validation_requests_and_scores": 2700
+  },
+  "training": {
+    "reference_mapping": {
+      "dialogues": 32,
+      "facts": 463,
+      "labels": {
+        "Absent": 347,
+        "Contradicted": 1,
+        "Included": 54,
+        "Partial": 61
+      },
+      "quote_issues": 1,
+      "out_of_order_responses": 0
+    },
+    "qwen_inventory": {
+      "matched_pairs": 311,
+      "dialogues_with_matched_pairs": 30,
+      "strict_qwen_pairs": 7,
+      "dialogues_with_strict_qwen_pairs": 3
+    },
+    "comparison": {
+      "existing_C": {
+        "swaps": 3,
+        "strict_removals": 3,
+        "strict_additions": 0,
+        "strict_swaps": 0
+      },
+      "E": {
+        "swaps": 3,
+        "strict_removals": 3,
+        "strict_additions": 3,
+        "strict_swaps": 3
+      },
+      "C_matched": {
+        "swaps": 3,
+        "strict_removals": 1,
+        "strict_additions": 1,
+        "strict_swaps": 0
+      }
+    },
+    "dialogues_with_label_eligible_oracle_swaps": 5,
+    "original_C_dialogues_eligible": 0,
+    "oracle_selected_dialogues_with_quote_issue": 0,
+    "matched_case_control": true,
+    "oracle_edit_phrase_words": {
+      "remove_phrase": 17,
+      "include_phrase": 18
+    }
+  },
+  "instructions": {
+    "Claude E": "Prioritize including explicitly stated facts and events from the dialogue rather than replacing or omitting them in favor of inferred motivations, reasons, or interpretations.",
+    "Claude C_matched": "Preserve each speaker's specific expressed intent, motivation, or action as stated in the dialogue, rather than rephrasing from an outcome-based or third-party perspective.",
+    "Qwen E": "Ensure the summary includes specific factual details mentioned in the dialogue, such as times, names, or direct actions, and avoid adding interpretive reasoning or opinions that are not explicitly stated as the primary point.",
+    "Qwen C_matched": "Ensure the summary accurately captures specific details, such as exact times, specific actions, and the precise perspective of each speaker, avoiding the substitution of specific facts with broader inferred contexts."
+  },
+  "hashes": {
+    "stage1_echo": "47614a496d228c944b1ac680c2f32c61fa5cdee8de964a3de6b49f093d4f24e1",
+    "stage2b2_edit": "7fa3fa70916c66e4e7a404d5bef85ff85dafaab8e1fa0d240a92dc16998e5d60",
+    "stage2b2_d": "158c71ddafd02d813b9e1ab92e866d18721aec243eb16971fc09289184719ab2",
+    "stage2b2_qwen_cd": "7920f9cf26fb033dc4696bc2495da0a71d390955efea507f85720712c32fb61e",
+    "stage2b2_oracle_e": "603533ae88392d70a53024947ef67409d7fb1cac9a8c52b25921bf1d3227c25d"
+  },
+  "metrics": {
+    "base": {
+      "empty": 0,
+      "format_issue": 0,
+      "truncated": 0,
+      "dialogue_repeated": 0,
+      "rouge1_f1": 0.4541655264030251,
+      "rouge1_precision": 0.3933186929345327,
+      "rouge1_recall": 0.6007116213353547,
+      "rouge2_f1": 0.19727172060701284,
+      "rougeL_f1": 0.35480476056695526,
+      "words": 31.253333333333334,
+      "copy_rate": 0.09742727221367833,
+      "output_tokens": 43.45666666666666
+    },
+    "Claude C": {
+      "empty": 0,
+      "format_issue": 0,
+      "truncated": 0,
+      "dialogue_repeated": 0,
+      "rouge1_f1": 0.4636409354743154,
+      "rouge1_precision": 0.40636404315976343,
+      "rouge1_recall": 0.6032347817525775,
+      "rouge2_f1": 0.20462373178550994,
+      "rougeL_f1": 0.3643310450743569,
+      "words": 30.733333333333334,
+      "copy_rate": 0.11171492858448394,
+      "output_tokens": 43.10666666666667
+    },
+    "Claude D": {
+      "empty": 0,
+      "format_issue": 0,
+      "truncated": 0,
+      "dialogue_repeated": 0,
+      "rouge1_f1": 0.4890812327467781,
+      "rouge1_precision": 0.46192327814259565,
+      "rouge1_recall": 0.5763184826599711,
+      "rouge2_f1": 0.2314512485127968,
+      "rougeL_f1": 0.3914772746208888,
+      "words": 25.303333333333335,
+      "copy_rate": 0.12335788475830675,
+      "output_tokens": 36.6
+    },
+    "Qwen C": {
+      "empty": 0,
+      "format_issue": 0,
+      "truncated": 0,
+      "dialogue_repeated": 0,
+      "rouge1_f1": 0.4385258223375876,
+      "rouge1_precision": 0.3827468037949956,
+      "rouge1_recall": 0.5738244572824015,
+      "rouge2_f1": 0.17891761012344765,
+      "rougeL_f1": 0.34105678632750885,
+      "words": 30.496666666666666,
+      "copy_rate": 0.07895895025743267,
+      "output_tokens": 42.74
+    },
+    "Qwen D": {
+      "empty": 0,
+      "format_issue": 0,
+      "truncated": 0,
+      "dialogue_repeated": 0,
+      "rouge1_f1": 0.46474412873483667,
+      "rouge1_precision": 0.4139164061767694,
+      "rouge1_recall": 0.588589609822714,
+      "rouge2_f1": 0.20192032900890106,
+      "rougeL_f1": 0.3592762142752086,
+      "words": 29.02,
+      "copy_rate": 0.09671776481972708,
+      "output_tokens": 40.99
+    },
+    "Claude E": {
+      "empty": 0,
+      "format_issue": 0,
+      "truncated": 0,
+      "dialogue_repeated": 0,
+      "rouge1_f1": 0.44341664370660777,
+      "rouge1_precision": 0.3546033617864564,
+      "rouge1_recall": 0.6640494051858693,
+      "rouge2_f1": 0.20175782968681724,
+      "rougeL_f1": 0.34519210943161427,
+      "words": 39.25,
+      "copy_rate": 0.13040654286871453,
+      "output_tokens": 53.39666666666667
+    },
+    "Claude C_matched": {
+      "empty": 0,
+      "format_issue": 0,
+      "truncated": 0,
+      "dialogue_repeated": 0,
+      "rouge1_f1": 0.4018404382842719,
+      "rouge1_precision": 0.31145794961193224,
+      "rouge1_recall": 0.6471261415939223,
+      "rouge2_f1": 0.1651038661665891,
+      "rougeL_f1": 0.3083898077451387,
+      "words": 43.903333333333336,
+      "copy_rate": 0.10990792964722933,
+      "output_tokens": 58.77333333333333
+    },
+    "Qwen E": {
+      "empty": 0,
+      "format_issue": 0,
+      "truncated": 0,
+      "dialogue_repeated": 0,
+      "rouge1_f1": 0.454148365885719,
+      "rouge1_precision": 0.3718462541056233,
+      "rouge1_recall": 0.6595882694055363,
+      "rouge2_f1": 0.20448452639092524,
+      "rougeL_f1": 0.350025027095229,
+      "words": 38.013333333333335,
+      "copy_rate": 0.127836262863329,
+      "output_tokens": 52.06
+    },
+    "Qwen C_matched": {
+      "empty": 0,
+      "format_issue": 0,
+      "truncated": 0,
+      "dialogue_repeated": 0,
+      "rouge1_f1": 0.39668792537976266,
+      "rouge1_precision": 0.2986497412152756,
+      "rouge1_recall": 0.6715193440823842,
+      "rouge2_f1": 0.1627632144023326,
+      "rougeL_f1": 0.29875525861000474,
+      "words": 47.10333333333333,
+      "copy_rate": 0.09426017003451576,
+      "output_tokens": 62.92
+    }
+  },
+  "contrasts": {
+    "Claude E - Claude D": {
+      "win": 98,
+      "tie": 12,
+      "loss": 190,
+      "identical_outputs": 6,
+      "metrics": {
+        "rouge1_f1": {
+          "mean": -0.04566458904017032,
+          "ci": [
+            -0.058785778817488296,
+            -0.03303875638831896
+          ]
+        },
+        "rouge1_precision": {
+          "mean": -0.10731991635613933,
+          "ci": [
+            -0.12190409150144414,
+            -0.0931189925130648
+          ]
+        },
+        "rouge1_recall": {
+          "mean": 0.08773092252589841,
+          "ci": [
+            0.07266109288281583,
+            0.1027630785852006
+          ]
+        },
+        "rouge2_f1": {
+          "mean": -0.02969341882597961,
+          "ci": [
+            -0.04325663213314293,
+            -0.01682272824500689
+          ]
+        },
+        "rougeL_f1": {
+          "mean": -0.04628516518927488,
+          "ci": [
+            -0.05883368072770947,
+            -0.034240855196163635
+          ]
+        },
+        "words": {
+          "mean": 13.946666666666667,
+          "ci": [
+            12.606583333333335,
+            15.296666666666667
+          ]
+        },
+        "copy_rate": {
+          "mean": 0.0070486581104078,
+          "ci": [
+            -0.0032858104172373568,
+            0.017745724335340714
+          ]
+        },
+        "output_tokens": {
+          "mean": 16.796666666666667,
+          "ci": [
+            15.18,
+            18.446666666666665
+          ]
+        }
+      }
+    },
+    "Claude E - Claude C": {
+      "win": 125,
+      "tie": 16,
+      "loss": 159,
+      "identical_outputs": 7,
+      "metrics": {
+        "rouge1_f1": {
+          "mean": -0.02022429176770786,
+          "ci": [
+            -0.03211381189196932,
+            -0.008451726970057976
+          ]
+        },
+        "rouge1_precision": {
+          "mean": -0.05176068137330715,
+          "ci": [
+            -0.06399524879478727,
+            -0.039768593381311584
+          ]
+        },
+        "rouge1_recall": {
+          "mean": 0.06081462343329251,
+          "ci": [
+            0.045112801847052714,
+            0.07653094760970516
+          ]
+        },
+        "rouge2_f1": {
+          "mean": -0.0028659020986927927,
+          "ci": [
+            -0.01477555162899978,
+            0.00892492547566947
+          ]
+        },
+        "rougeL_f1": {
+          "mean": -0.019138935642742706,
+          "ci": [
+            -0.030642847341620327,
+            -0.007680283469388494
+          ]
+        },
+        "words": {
+          "mean": 8.516666666666667,
+          "ci": [
+            7.48,
+            9.563333333333333
+          ]
+        },
+        "copy_rate": {
+          "mean": 0.018691614284230558,
+          "ci": [
+            0.00947013898288812,
+            0.02833009495688728
+          ]
+        },
+        "output_tokens": {
+          "mean": 10.29,
+          "ci": [
+            9.06,
+            11.54675
+          ]
+        }
+      }
+    },
+    "Claude E - Claude C_matched": {
+      "win": 195,
+      "tie": 7,
+      "loss": 98,
+      "identical_outputs": 3,
+      "metrics": {
+        "rouge1_f1": {
+          "mean": 0.041576205422335186,
+          "ci": [
+            0.02983040988715854,
+            0.053251741741324105
+          ]
+        },
+        "rouge1_precision": {
+          "mean": 0.043145412174524216,
+          "ci": [
+            0.031473999902317105,
+            0.0550092181804089
+          ]
+        },
+        "rouge1_recall": {
+          "mean": 0.016923263591947353,
+          "ci": [
+            0.0006798131998383299,
+            0.03281530231364213
+          ]
+        },
+        "rouge2_f1": {
+          "mean": 0.03665396352022801,
+          "ci": [
+            0.024785441651237687,
+            0.048600764106575156
+          ]
+        },
+        "rougeL_f1": {
+          "mean": 0.03680230168647545,
+          "ci": [
+            0.025563319960023787,
+            0.04808293994310135
+          ]
+        },
+        "words": {
+          "mean": -4.653333333333333,
+          "ci": [
+            -6.226666666666667,
+            -3.1099166666666678
+          ]
+        },
+        "copy_rate": {
+          "mean": 0.02049861322148508,
+          "ci": [
+            0.010110799303291656,
+            0.031216486044891974
+          ]
+        },
+        "output_tokens": {
+          "mean": -5.376666666666667,
+          "ci": [
+            -7.2135,
+            -3.54
+          ]
+        }
+      }
+    },
+    "Qwen E - Qwen D": {
+      "win": 119,
+      "tie": 17,
+      "loss": 164,
+      "identical_outputs": 8,
+      "metrics": {
+        "rouge1_f1": {
+          "mean": -0.010595762849117542,
+          "ci": [
+            -0.022638661472677263,
+            0.001306400805991268
+          ]
+        },
+        "rouge1_precision": {
+          "mean": -0.04207015207114606,
+          "ci": [
+            -0.05516276189092942,
+            -0.028708469163548106
+          ]
+        },
+        "rouge1_recall": {
+          "mean": 0.0709986595828222,
+          "ci": [
+            0.05603660856571006,
+            0.08583911254646982
+          ]
+        },
+        "rouge2_f1": {
+          "mean": 0.0025641973820240116,
+          "ci": [
+            -0.009820487409322152,
+            0.014941992086361863
+          ]
+        },
+        "rougeL_f1": {
+          "mean": -0.009251187179979598,
+          "ci": [
+            -0.021145731551105416,
+            0.002410662289501813
+          ]
+        },
+        "words": {
+          "mean": 8.993333333333334,
+          "ci": [
+            7.713333333333333,
+            10.283499999999998
+          ]
+        },
+        "copy_rate": {
+          "mean": 0.031118498043601832,
+          "ci": [
+            0.021561986085688756,
+            0.040992748444133
+          ]
+        },
+        "output_tokens": {
+          "mean": 11.07,
+          "ci": [
+            9.533333333333333,
+            12.626666666666667
+          ]
+        }
+      }
+    },
+    "Qwen E - Qwen C": {
+      "win": 169,
+      "tie": 6,
+      "loss": 125,
+      "identical_outputs": 4,
+      "metrics": {
+        "rouge1_f1": {
+          "mean": 0.015622543548131569,
+          "ci": [
+            0.0029381737586678487,
+            0.028064070395248893
+          ]
+        },
+        "rouge1_precision": {
+          "mean": -0.01090054968937253,
+          "ci": [
+            -0.024605243808213304,
+            0.002487266194485327
+          ]
+        },
+        "rouge1_recall": {
+          "mean": 0.08576381212313497,
+          "ci": [
+            0.06985427378502414,
+            0.10200657641226431
+          ]
+        },
+        "rouge2_f1": {
+          "mean": 0.02556691626747764,
+          "ci": [
+            0.013459849284415857,
+            0.037883470838639285
+          ]
+        },
+        "rougeL_f1": {
+          "mean": 0.008968240767720155,
+          "ci": [
+            -0.003303127843714018,
+            0.021274936768592906
+          ]
+        },
+        "words": {
+          "mean": 7.516666666666667,
+          "ci": [
+            6.203333333333333,
+            8.863333333333333
+          ]
+        },
+        "copy_rate": {
+          "mean": 0.048877312605896214,
+          "ci": [
+            0.03926971587977853,
+            0.05852442660439606
+          ]
+        },
+        "output_tokens": {
+          "mean": 9.32,
+          "ci": [
+            7.74325,
+            10.933333333333334
+          ]
+        }
+      }
+    },
+    "Qwen E - Qwen C_matched": {
+      "win": 217,
+      "tie": 6,
+      "loss": 77,
+      "identical_outputs": 3,
+      "metrics": {
+        "rouge1_f1": {
+          "mean": 0.05746044050595606,
+          "ci": [
+            0.047230199836936174,
+            0.06779168241914833
+          ]
+        },
+        "rouge1_precision": {
+          "mean": 0.07319651289034779,
+          "ci": [
+            0.06217315213348557,
+            0.08467778164735168
+          ]
+        },
+        "rouge1_recall": {
+          "mean": -0.011931074676848235,
+          "ci": [
+            -0.024663908855704422,
+            0.0011902860405813807
+          ]
+        },
+        "rouge2_f1": {
+          "mean": 0.04172131198859261,
+          "ci": [
+            0.032063031477505735,
+            0.051382130339970536
+          ]
+        },
+        "rougeL_f1": {
+          "mean": 0.051269768485224125,
+          "ci": [
+            0.04145193078491523,
+            0.061466720474773084
+          ]
+        },
+        "words": {
+          "mean": -9.09,
+          "ci": [
+            -10.4435,
+            -7.73
+          ]
+        },
+        "copy_rate": {
+          "mean": 0.033576092828813166,
+          "ci": [
+            0.024767051515746655,
+            0.04282853961545923
+          ]
+        },
+        "output_tokens": {
+          "mean": -10.86,
+          "ci": [
+            -12.51,
+            -9.226500000000001
+          ]
+        }
+      }
+    }
+  }
+}

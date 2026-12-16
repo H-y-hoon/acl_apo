@@ -1,0 +1,26 @@
+{
+  "stage2a_pilot": {
+    "facts": 282,
+    "median": 12.5,
+    "events": null,
+    "cited_turns": 196,
+    "multi_turn_facts": 3,
+    "jointly_cited_pairs": 0
+  },
+  "stage2a_event": {
+    "facts": 251,
+    "median": 10.0,
+    "events": 96,
+    "cited_turns": 195,
+    "multi_turn_facts": 3,
+    "jointly_cited_pairs": 0
+  },
+  "stage2a_twopass": {
+    "facts": 251,
+    "median": 10.0,
+    "events": 51,
+    "cited_turns": 194,
+    "multi_turn_facts": 4,
+    "jointly_cited_pairs": 0
+  }
+}

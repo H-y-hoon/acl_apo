@@ -1,0 +1,11 @@
+group,contrast,n,rouge1_f1_delta,ci95_low,ci95_high,bonferroni_familywise_ci95_low,bonferroni_familywise_ci95_high
+primary,B-A,300,-0.005150915,-0.014635203,0.004682181,-0.016019057,0.006054354
+all_complete_summary_tags,B-A,300,-0.005150915,-0.014635203,0.004682181,-0.016019057,0.006054354
+a_replayed,B-A,282,-0.006736243,,,,
+a_replay_disappeared,B-A,282,-0.006736243,,,,
+primary,C-A,300,-0.036160968,-0.046504864,-0.025910774,-0.048055686,-0.024344205
+all_complete_summary_tags,C-A,300,-0.036160968,-0.046504864,-0.025910774,-0.048055686,-0.024344205
+a_replayed,C-A,282,-0.037180947,,,,
+a_replay_disappeared,C-A,282,-0.037180947,,,,
+exploratory,C-B,300,-0.031010054,-0.040735291,-0.021470305,,
+all_complete_summary_tags,C-B,300,-0.031010054,-0.040735291,-0.021470305,,

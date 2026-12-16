@@ -1,0 +1,8 @@
+Assess how important each listed fact is to include in a concise human summary of the target dialogue. The three dialogue and human summary pairs illustrate the task. Use the target dialogue to interpret the listed facts. Assign each fact one integer score from this scale:
+
+0 = unnecessary to include
+1 = optional to include
+2 = desirable to include
+3 = essential to include
+
+Return only a JSON object mapping every supplied fact ID to its integer score. Copy the IDs exactly and emit them in the same order as the input facts.

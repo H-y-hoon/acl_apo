@@ -1,0 +1,28 @@
+{
+  "sample_size": 20,
+  "new_generation_requests": 0,
+  "top_level_arrays_wrapped": 7,
+  "code_fences_removed": 0,
+  "original": {
+    "facts": 109,
+    "events": 28,
+    "dialogues_with_issues": 8,
+    "issues": 8,
+    "source_turns": 196,
+    "exactly_cited_turns": 95,
+    "ambiguity_fields": 2,
+    "evidence_entries": 113,
+    "exact_quote_entries": 113
+  },
+  "offline_review": {
+    "facts": 251,
+    "events": 51,
+    "dialogues_with_issues": 1,
+    "issues": 1,
+    "source_turns": 196,
+    "exactly_cited_turns": 194,
+    "ambiguity_fields": 4,
+    "evidence_entries": 255,
+    "exact_quote_entries": 255
+  }
+}

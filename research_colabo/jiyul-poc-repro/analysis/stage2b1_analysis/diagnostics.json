@@ -1,0 +1,127 @@
+{
+  "pairing": {
+    "reference_missing": 145,
+    "has_removable": 119,
+    "paired_both": 50,
+    "paired_swap": 55,
+    "paired_unresolved": 14
+  },
+  "stage2a_vs_B": {
+    "dialogues": 191,
+    "pairs": 834,
+    "C-B": 0.007242575632627988,
+    "ci": [
+      -0.020979114508237542,
+      0.036483754392785804
+    ],
+    "B": {
+      "table": {
+        "unresolved": {
+          "keep": 551,
+          "swap": 7,
+          "pass": 20
+        },
+        "keep": {
+          "keep": 754,
+          "pass": 21,
+          "swap": 4
+        },
+        "neither": {
+          "keep": 873,
+          "pass": 37,
+          "swap": 6
+        },
+        "both": {
+          "keep": 65,
+          "pass": 6,
+          "swap": 1
+        },
+        "swap": {
+          "keep": 51,
+          "pass": 4
+        }
+      },
+      "macro": 0.8571088597266606,
+      "decided": 809,
+      "coverage": 0.9700239808153477,
+      "correct": 754,
+      "accuracy": 0.9320148331273177,
+      "swap_precision": 0.0,
+      "harmful_rate": 1.0,
+      "opportunity_recall": 0.0,
+      "net": -4
+    },
+    "C": {
+      "table": {
+        "unresolved": {
+          "pass": 105,
+          "keep": 425,
+          "swap": 48
+        },
+        "keep": {
+          "keep": 690,
+          "pass": 67,
+          "swap": 22
+        },
+        "neither": {
+          "pass": 248,
+          "swap": 59,
+          "keep": 609
+        },
+        "both": {
+          "keep": 46,
+          "swap": 13,
+          "pass": 13
+        },
+        "swap": {
+          "keep": 21,
+          "swap": 10,
+          "pass": 24
+        }
+      },
+      "macro": 0.8643514353592886,
+      "decided": 743,
+      "coverage": 0.8908872901678657,
+      "correct": 700,
+      "accuracy": 0.9421265141318977,
+      "swap_precision": 0.3125,
+      "harmful_rate": 0.6875,
+      "opportunity_recall": 0.18181818181818182,
+      "net": -12
+    },
+    "always_keep": {
+      "table": {
+        "unresolved": {
+          "keep": 578
+        },
+        "keep": {
+          "keep": 779
+        },
+        "neither": {
+          "keep": 916
+        },
+        "both": {
+          "keep": 72
+        },
+        "swap": {
+          "keep": 55
+        }
+      },
+      "macro": 0.8766172309366024,
+      "decided": 834,
+      "coverage": 1.0,
+      "correct": 779,
+      "accuracy": 0.934052757793765,
+      "swap_precision": null,
+      "harmful_rate": null,
+      "opportunity_recall": 0.0,
+      "net": 0
+    }
+  },
+  "swap_dialogues": 40,
+  "proposal_dialogues": {
+    "A": 63,
+    "B": 14,
+    "C": 42
+  }
+}

@@ -1,0 +1,15 @@
+Audit proposed time and name labels against the facts. This is a label validation task. You see a list of dialogue speaker names and numbered facts with candidate strings from the fact. Decide which candidates actually meet these definitions.
+
+For time (T), keep a substantive time expression that anchors the event: a clock time, date, duration, deadline, clearly relative time, or explicit ordering of different events. For example, keep "before lunch", "last month", "for three days", "on arrival", "now" if explicitly selecting an immediate time, or the selected option "at the same time". Exclude a place ("at home"), a vague discourse particle like "just"/"already" that only conveys aspect, "once" as frequency, and a clause when the proposed text lacks any substantive time information. Do not expand the phrase.
+
+For names (N), keep a proper name when it identifies a substantive person, place, event, organization, product, work, or similar entity that is part of the fact's reported content. Drop an exact dialogue speaker name whenever it is merely the person making the statement, asking the question, making a generic action, holding an attitude, or the routine addressee in the conversation. Drop generic attributions even when both names appear in the fact. A name can be kept if the person is the substantive topic, explicitly selected recipient or participant in an externally relevant event, or named holder of a specific singled-out role. Do not keep a common noun, generic role, title alone, nationality, or an unidentified person. Apply these rules to each name separately.
+- "A asked B how things were going." Drop the routine speaker and addressee.
+- "A agreed to reexport the video." Drop A, the generic acting speaker.
+- "A dislikes the situation." Drop A, the experiencer.
+- "A said B is the festival's headliner." Drop A and keep B, who fills the specific headliner role.
+- "A and B will take a flight to Rome." Drop ordinary participants A and B, keep Rome as the specified destination.
+- "A said B was photographed for Vogue." Drop A and keep B (the named subject of the external photography) and Vogue (the specific publication).
+- "A proposed buying a gift for B." Drop A, keep B only when the fact identifies a specific recipient of the gift.
+- "A thinks Tylenol works." Drop A and keep Tylenol, the substance evaluated.
+
+Output only a JSON object. Keys are fact IDs. Values are arrays of the proposed candidate keys to KEEP, e.g. {"F1":["T1"],"F4":["N2","T1"]}. Leave out facts with no retained candidates. Use only candidate keys given for the relevant fact. Do not output the candidate strings or add any new candidates.

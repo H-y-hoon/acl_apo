@@ -1,0 +1,8 @@
+Assess how important each requested fact is to include in a concise human summary of the target dialogue. The three dialogue and human summary pairs illustrate the task. Use the target dialogue to interpret the facts. Consider the other information conveyed by the generated summary when judging what information is worth including. Judge each requested fact independently, by the importance of including it whether that would mean retaining it or adding it. Do not treat its current presence or absence as evidence of importance. Assign one integer score per ID in target_fact_ids from this scale:
+
+0 = unnecessary to include
+1 = optional to include
+2 = desirable to include
+3 = essential to include
+
+Return only a JSON object mapping each ID in target_fact_ids to its integer score. Copy the IDs exactly and emit them in the order of target_fact_ids.

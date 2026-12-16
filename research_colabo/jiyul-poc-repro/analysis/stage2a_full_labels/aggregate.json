@@ -1,0 +1,35 @@
+{
+  "dialogues": 300,
+  "reused_dialogues": 20,
+  "new_dialogues": 280,
+  "labels": {
+    "Absent": 2936,
+    "Contradicted": 48,
+    "Included": 584,
+    "Partial": 444,
+    "Uncertain": 2
+  },
+  "labels_by_source": {
+    "reused": {
+      "Absent": 182,
+      "Contradicted": 6,
+      "Included": 31,
+      "Partial": 32
+    },
+    "new": {
+      "Absent": 2754,
+      "Contradicted": 42,
+      "Included": 553,
+      "Partial": 412,
+      "Uncertain": 2
+    }
+  },
+  "quote_issues": {
+    "reused": 0,
+    "new": 7
+  },
+  "out_of_order_responses": {
+    "reused": 0,
+    "new": 0
+  }
+}

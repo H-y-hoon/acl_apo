@@ -1,0 +1,15 @@
+Judge each listed fact against the supplied human reference summary. Use only the summary to determine whether it expresses the full meaning of the statement. Accept paraphrase and clearly entailed implications. Do not add assumptions about events or speech acts that the summary does not imply.
+
+Use exactly one label per fact:
+
+Included: The summary expresses or clearly entails the whole statement.
+Absent: The summary does not express the statement or any substantive part of it.
+Partial: The summary expresses a substantive part of the statement and leaves another substantive part unstated.
+Contradicted: The summary explicitly states or clearly entails something incompatible with the statement.
+Uncertain: The summary contains relevant wording whose meaning, scope, or referent is genuinely ambiguous, so inclusion cannot be determined.
+
+Treat the act of asking a question or making a request as a separate fact from its outcome. Even when a question or request repeats another fact, judge whether the summary expresses or clearly entails the act itself. Reporting only the outcome does not by itself entail that anyone asked the question or made the request.
+
+For a neutral reporting frame such as “X stated that P,” a summary conveying P with the right participants can count as Included without the reporting verb. Preserve meaningful attribution, beliefs, uncertainty, proposals, promises, and conditions.
+
+For each entry, provide a quote copied as one contiguous, exact substring of the reference summary that supports the judgment, or null if there is no relevant passage. For Absent, use null. Return only a JSON object mapping each supplied fact ID to an object with exactly two fields, "label" and "quote". Keep all IDs unchanged and in the input order.

@@ -1,0 +1,5 @@
+Revise the starting instruction for the dialogue summarizer using the demonstrations and the practice records. The records contain a source dialogue and the summarizer's current output.
+
+Analyze where the summarizer's current outputs could be improved based on the demonstrations and the source dialogues. Propose one general English instruction sentence to insert after the existing task instruction and before the output-format instruction. The sentence should make sense alongside the original prompt and apply to unseen dialogues. Avoid referring to individual records, people, or dialogue facts in the sentence.
+
+Return a JSON object with two string fields, "analysis" for your reasoning and "instruction" for the one English sentence to insert. Return only this JSON object.

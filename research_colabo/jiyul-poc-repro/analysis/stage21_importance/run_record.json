@@ -1,0 +1,38 @@
+{
+  "experiment": "2-1",
+  "qwen": {
+    "started_at_utc": "2026-12-15T18:08:25.759219+00:00",
+    "sealed_at_utc": "2026-12-15T18:08:42.358973+00:00",
+    "server_model_id": "qwen3.8-27b",
+    "model": "Qwen3.8-27B-FP8",
+    "temperature": 0,
+    "thinking": false,
+    "seed": 35,
+    "max_tokens": 2048,
+    "fixed_train_example_count": 3,
+    "request_count": 40,
+    "validated_response_count": 40,
+    "scored_fact_count": {
+      "A": 251,
+      "B": 220
+    },
+    "identical_request_pair_count": 7,
+    "identical_request_pair_count_with_different_scores": 2,
+    "prompt_sha256": "d042376f013e7715b22d832dd154502975434dc78a2cb0125bea22515ccae74b"
+  },
+  "claude": {
+    "started_at_utc": "2026-12-15T18:10:23.138788+00:00",
+    "ended_at_utc": "2026-12-15T18:11:26.384650+00:00",
+    "model": "claude-sonnet-4-6",
+    "temperature": 1.0,
+    "thinking": false,
+    "max_tokens": 4096,
+    "cache_used": false,
+    "request_count": 20,
+    "validated_response_count": 20,
+    "label_count": 251,
+    "citation_error_count": 0,
+    "out_of_order_response_count": 0,
+    "prompt_sha256": "5574b556286d2c9e5a5bcda68bcb6bb913b3547cab9338e76964bb62d30107e0"
+  }
+}

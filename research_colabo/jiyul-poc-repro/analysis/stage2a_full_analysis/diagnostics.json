@@ -1,0 +1,132 @@
+{
+  "replay": {
+    "dialogues_changed": 6,
+    "facts": 251,
+    "score_changed": 8,
+    "deselection": 3,
+    "drop_Absent": 3,
+    "new_selection": 1,
+    "add_Included": 1
+  },
+  "A_to_B": {
+    "score_changed": 1174,
+    "dialogues_changed": 265,
+    "deselection": 393,
+    "drop_Absent": 298,
+    "drop_Partial": 37,
+    "drop_Included": 48,
+    "new_selection": 39,
+    "add_Absent": 20,
+    "add_Included": 13,
+    "drop_Contradicted": 8,
+    "add_Partial": 6,
+    "drop_Uncertain": 2
+  },
+  "A_to_C": {
+    "score_changed": 1706,
+    "dialogues_changed": 297,
+    "deselection": 549,
+    "drop_Included": 82,
+    "drop_Absent": 371,
+    "new_selection": 140,
+    "add_Absent": 96,
+    "drop_Partial": 81,
+    "add_Included": 26,
+    "add_Partial": 17,
+    "drop_Contradicted": 13,
+    "add_Contradicted": 1,
+    "drop_Uncertain": 2
+  },
+  "C_to_B": {
+    "score_changed": 1278,
+    "dialogues_changed": 278,
+    "deselection": 203,
+    "drop_Absent": 149,
+    "new_selection": 258,
+    "add_Included": 52,
+    "add_Absent": 146,
+    "drop_Included": 31,
+    "add_Partial": 54,
+    "drop_Partial": 21,
+    "add_Contradicted": 6,
+    "drop_Contradicted": 2
+  },
+  "A": {
+    "all": {
+      "3": 547,
+      "1": 1126,
+      "2": 1005,
+      "0": 1336
+    },
+    "Included": {
+      "2": 213,
+      "3": 246,
+      "1": 94,
+      "0": 31
+    },
+    "Absent": {
+      "3": 157,
+      "1": 925,
+      "2": 595,
+      "0": 1259
+    },
+    "Partial": {
+      "3": 132,
+      "2": 171,
+      "1": 99,
+      "0": 42
+    }
+  },
+  "B": {
+    "all": {
+      "3": 417,
+      "0": 1939,
+      "2": 781,
+      "1": 877
+    },
+    "Included": {
+      "2": 214,
+      "3": 210,
+      "1": 103,
+      "0": 57
+    },
+    "Absent": {
+      "3": 87,
+      "0": 1789,
+      "2": 387,
+      "1": 673
+    },
+    "Partial": {
+      "3": 108,
+      "2": 164,
+      "1": 88,
+      "0": 84
+    }
+  },
+  "C": {
+    "all": {
+      "2": 685,
+      "0": 2249,
+      "3": 458,
+      "1": 622
+    },
+    "Included": {
+      "1": 89,
+      "3": 201,
+      "2": 202,
+      "0": 92
+    },
+    "Absent": {
+      "2": 339,
+      "0": 2014,
+      "1": 445,
+      "3": 138
+    },
+    "Partial": {
+      "2": 130,
+      "3": 109,
+      "0": 126,
+      "1": 79
+    }
+  }
+}

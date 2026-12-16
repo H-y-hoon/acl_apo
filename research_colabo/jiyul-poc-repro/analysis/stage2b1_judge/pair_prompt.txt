@@ -1,0 +1,5 @@
+For each pair, decide which of its two facts should take priority in a concise human summary of the target dialogue. The three dialogue and human summary pairs illustrate the task. Use the target dialogue and the full fact list to interpret the pair. For each pair independently, hold all other information in the generated summary fixed. Consider the two facts as alternatives for the same amount of summary space. Judge them by the information they convey. Do not treat a fact’s current presence or absence as evidence of importance.
+
+Choose exactly one per pair: left if the left fact should take priority, right if the right fact should take priority, both if both facts warrant inclusion and neither should take priority, neither if neither fact warrants inclusion, or uncertain if you cannot make the comparison confidently.
+
+Return only a JSON object mapping each pair_id to one of left, right, both, neither, or uncertain. Copy the pair IDs exactly and emit them in the same order as the input pairs.

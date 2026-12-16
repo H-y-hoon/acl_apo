@@ -1,0 +1,22 @@
+{
+  "sample_size": 20,
+  "new_generation_requests": 0,
+  "top_level_arrays_wrapped": 4,
+  "code_fences_removed": 1,
+  "original": {
+    "facts": 234,
+    "dialogues_with_issues": 5,
+    "issues": 5,
+    "source_turns": 196,
+    "exactly_cited_turns": 164,
+    "ambiguity_fields": 16
+  },
+  "offline_review": {
+    "facts": 282,
+    "dialogues_with_issues": 0,
+    "issues": 0,
+    "source_turns": 196,
+    "exactly_cited_turns": 196,
+    "ambiguity_fields": 16
+  }
+}

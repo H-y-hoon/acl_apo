@@ -1,0 +1,4 @@
+condition,n,mean_rouge1_f1,mean_rouge1_precision,mean_rouge1_recall,mean_rouge2_f1,mean_rougeL_f1,mean_words,mean_input_tokens,mean_output_tokens,total_input_tokens,total_output_tokens,missing_summary_tag_n,max_tokens_finish_n,empty_output_n,nonempty_summary_prefix_n,starts_with_example_n,prefix_replays_dialogue_n,raw_contains_dialogue_n,summary_pair_only_n,output_token_reduction_vs_a
+A,300,0.459316441,0.413935519,0.571726317,0.194044535,0.357078501,27.336666667,608.456666667,179.930000000,182537,53979,0,0,0,300,300,282,282,0,0.000000000
+B,300,0.454165526,0.393318693,0.600711621,0.197271721,0.354804761,31.253333333,635.456666667,43.456666667,190637,13037,0,0,0,0,0,0,0,300,0.758480150
+C,300,0.423155473,0.355236283,0.583136139,0.167402154,0.325274301,33.226666667,655.456666667,45.736666667,196637,13721,0,0,0,0,0,0,0,300,0.745808555
